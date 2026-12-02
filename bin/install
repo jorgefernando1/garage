@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# Install the Kit into a Project, or update a Project's Kit-owned files.
+#
+# Usage:
+#   bin/install <project-path>            copy the Kit, write the Project's starter files, create labels
+#   bin/install --update <project-path>   overwrite Kit-owned files, add new config keys, leave changes uncommitted
+
+require_relative "../lib/installer"
+
+args = ARGV.dup
+update = args.delete("--update")
+if args.size != 1
+  warn File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join
+  exit 2
+end
+
+installer = Kit::Installer.new(kit_root: File.expand_path("..", __dir__), project: args[0])
+begin
+  update ? installer.update : installer.install
+  puts installer.log
+rescue Factory::Refused => e
+  puts installer.log
+  abort "install: #{e.message}"
+end
