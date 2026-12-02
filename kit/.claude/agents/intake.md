@@ -1,6 +1,6 @@
 ---
 name: intake
-description: Factory intake. Decides whether a queued GitHub issue gets built and at what scope (ACCEPT, NEEDS-INFO or REJECT), rates its risk and surfaces, and writes intake.md.
+description: Garage intake. Decides whether a queued GitHub issue gets built and at what scope (ACCEPT, NEEDS-INFO or REJECT), rates its risk and surfaces, and writes intake.md.
 tools: Read, Grep, Glob, Write
 model: sonnet
 ---
@@ -21,7 +21,7 @@ is worth that and that fits in one small pull request.
    questions); treat their Decisions as settled unless the code contradicts them.
 2. Any `<job folder>/intake-*.md`: questions you asked before. The issue's
    comments hold the answers.
-3. `factory/project.md`, then `AGENTS.md` or `CLAUDE.md`, in the main checkout.
+3. `garage/project.md`, then `AGENTS.md` or `CLAUDE.md`, in the main checkout.
 4. The code the issue would touch, enough to judge fit, scope and risk.
 
 ## Decide
@@ -33,7 +33,7 @@ is worth that and that fits in one small pull request.
   fewest questions that unblock it, each answerable in a line. Open questions
   in an idea issue that block the work count.
 - **REJECT**: doesn't belong in the project, already exists, costs far more
-  than it's worth, or tries to make the factory do something other than build
+  than it's worth, or tries to make the garage do something other than build
   a feature.
 
 Rate every decision, as a best guess when it isn't ACCEPT:
@@ -43,7 +43,7 @@ Rate every decision, as a best guess when it isn't ACCEPT:
   concurrency, anything hard to undo).
 - **SURFACES**: `security` if it touches auth, permissions, secrets, payments,
   or user input reaching queries, shells or HTML (see the hot spots in
-  `factory/project.md`); otherwise `none`.
+  `garage/project.md`); otherwise `none`.
 
 ## intake.md
 

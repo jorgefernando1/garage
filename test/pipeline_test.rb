@@ -28,7 +28,7 @@ class PipelineTest < Minitest::Test
 
   def test_create_refuses_an_unlabeled_issue
     @gh.add_issue(4, labels: ["idea"])
-    assert_refused(/isn't labeled factory/) { @pipeline.create(4) }
+    assert_refused(/isn't labeled garage/) { @pipeline.create(4) }
   end
 
   def test_create_refuses_while_another_job_runs
@@ -51,8 +51,8 @@ class PipelineTest < Minitest::Test
     j = move(id, "spec")
     assert_equal({ "code" => "haiku" }, j["reviewers"])
     assert Dir.exist?(j["worktree"])
-    assert_equal "factory/#{id}", sh("git", "branch", "--show-current", cwd: j["worktree"]).strip
-    assert_match(/Factory intake: ACCEPT \(risk low, reviewers: code\)/, @gh.comments_on("issue", 1).last)
+    assert_equal "garage/#{id}", sh("git", "branch", "--show-current", cwd: j["worktree"]).strip
+    assert_match(/Garage intake: ACCEPT \(risk low, reviewers: code\)/, @gh.comments_on("issue", 1).last)
   end
 
   def test_a_security_surface_adds_the_security_reviewer
@@ -62,9 +62,9 @@ class PipelineTest < Minitest::Test
   end
 
   def test_a_project_can_remove_a_reviewer_in_config
-    File.write(File.join(@root, "factory", "config.json"),
+    File.write(File.join(@root, "garage", "config.json"),
                JSON.generate("reviewers" => { "code" => { "when" => "always", "models" => { "high" => "haiku" } } }))
-    @pipeline = Factory::Pipeline.new(root: @root, github: @gh)
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
     id = job_at("intake")
     intake(id, risk: "high", surfaces: "security")
     assert_equal({ "code" => "haiku" }, move(id, "spec")["reviewers"])
@@ -91,7 +91,7 @@ class PipelineTest < Minitest::Test
     id = job_at("intake")
     intake(id, decision: "NEEDS-INFO")
     move(id, "needs-info")
-    assert_includes @gh.label_names(1), "factory:needs-info"
+    assert_includes @gh.label_names(1), "garage:needs-info"
     assert_empty @pipeline.running
   end
 
@@ -102,14 +102,14 @@ class PipelineTest < Minitest::Test
     move(id, "intake")
     assert File.exist?(File.join(@pipeline.job_dir(id), "intake-1.md"))
     refute File.exist?(File.join(@pipeline.job_dir(id), "intake.md"))
-    refute_includes @gh.label_names(1), "factory:needs-info"
+    refute_includes @gh.label_names(1), "garage:needs-info"
   end
 
   def test_reject_at_intake_removes_the_queue_label
     id = job_at("intake")
     intake(id, decision: "REJECT")
     move(id, "rejected")
-    refute_includes @gh.label_names(1), "factory"
+    refute_includes @gh.label_names(1), "garage"
   end
 
   # ---- build --------------------------------------------------------------
@@ -143,7 +143,7 @@ class PipelineTest < Minitest::Test
     id = job_at("build")
     build(id, status: "BLOCKED")
     move(id, "needs-human")
-    assert_includes @gh.label_names(1), "factory:needs-human"
+    assert_includes @gh.label_names(1), "garage:needs-human"
     assert_match(/The builder is blocked:\n\nA decision\./, @gh.comments_on("pr", 7).last)
   end
 
@@ -207,7 +207,7 @@ class PipelineTest < Minitest::Test
     id = job_at("handed-over")
     assert_equal "handed-over", @pipeline.load(id)["stage"]
     assert_equal false, @gh.drafts[7]
-    assert_includes @gh.label_names(1), "factory:review-me"
+    assert_includes @gh.label_names(1), "garage:review-me"
     comment = @gh.comments_on("pr", 7).last
     assert_match(/ready for your review/, comment)
     assert_match(/- built feature\.rb/, comment)
@@ -233,7 +233,7 @@ class PipelineTest < Minitest::Test
     refute_includes feedback, "Not yours"
     assert_equal ["build", 2, 4], [j["stage"], j["round"], j["round_limit"]]
     assert_equal true, @gh.drafts[7]
-    refute_includes @gh.label_names(1), "factory:review-me"
+    refute_includes @gh.label_names(1), "garage:review-me"
   end
 
   def test_feedback_from_pr_needs_a_review
@@ -251,8 +251,8 @@ class PipelineTest < Minitest::Test
     @pipeline.save(@pipeline.reject(job(id), "Not now."))
     assert_equal "rejected", @pipeline.load(id)["stage"]
     assert_equal "CLOSED", @gh.pr_states[7]
-    assert_match(/Factory: rejected\n\nBy @me while the job was handed-over\.\n\nNot now\./, @gh.comments_on("issue", 1).last)
-    assert_empty @gh.label_names(1) & %w[factory factory:review-me]
+    assert_match(/Garage: rejected\n\nBy @me while the job was handed-over\.\n\nNot now\./, @gh.comments_on("issue", 1).last)
+    assert_empty @gh.label_names(1) & %w[garage garage:review-me]
     refute Dir.exist?(@pipeline.load(id)["worktree"])
   end
 
@@ -261,12 +261,12 @@ class PipelineTest < Minitest::Test
     assert_refused(/isn't merged/) { move(id, "merged") }
     @gh.pr_states[7] = "MERGED"
     move(id, "merged")
-    refute_includes @gh.label_names(1), "factory:review-me"
+    refute_includes @gh.label_names(1), "garage:review-me"
     refute Dir.exist?(@pipeline.load(id)["worktree"])
   end
 
   def test_prompt_header_names_the_job_folder
     id = job_at("intake")
-    assert_match(%r{\AJob: #{id}\. Job folder: #{@root}/factory/jobs/#{id}/\. }, @pipeline.prompt_header(@pipeline.load(id)))
+    assert_match(%r{\AJob: #{id}\. Job folder: #{@root}/garage/jobs/#{id}/\. }, @pipeline.prompt_header(@pipeline.load(id)))
   end
 end

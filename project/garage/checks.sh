@@ -5,12 +5,12 @@
 # working directory. Keep it non-interactive and deterministic, and never let
 # it rewrite files (no --fix, no snapshot updates).
 #
-# /factory setup replaces the lines below with this Project's real commands, e.g.:
+# /garage setup replaces the lines below with this Project's real commands, e.g.:
 #
 #   bundle install --quiet
 #   bin/rubocop
 #   bin/rails test
 set -euo pipefail
 
-echo "factory/checks.sh has no checks yet: run /factory setup." >&2
+echo "garage/checks.sh has no checks yet: run /garage setup." >&2
 exit 1

@@ -1,7 +1,7 @@
 require "json"
 
-module Factory
-  # factory/config.json holds the Project's settings. DEFAULTS has every
+module Garage
+  # garage/config.json holds the Project's settings. DEFAULTS has every
   # setting the Kit knows about: a missing key falls back to its default, and
   # `bin/install --update` writes new keys into the Project's file.
   module Config
@@ -9,11 +9,11 @@ module Factory
       "base_branch" => "main",
       "max_rounds" => 3,
       "labels" => {
-        "queue" => "factory",
+        "queue" => "garage",
         "idea" => "idea",
-        "needs_info" => "factory:needs-info",
-        "needs_human" => "factory:needs-human",
-        "review_me" => "factory:review-me"
+        "needs_info" => "garage:needs-info",
+        "needs_human" => "garage:needs-human",
+        "review_me" => "garage:review-me"
       },
       "models" => {
         "intake" => "sonnet",
@@ -32,18 +32,18 @@ module Factory
           "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
         }
       },
-      "protected_paths" => ["factory/checks.sh", "factory/config.json"]
+      "protected_paths" => ["garage/checks.sh", "garage/config.json"]
     }.freeze
 
     # Settings a Project replaces as a whole: removing a reviewer must stick.
     WHOLE = %w[reviewers].freeze
 
     LABEL_STYLES = {
-      "queue" => ["5319E7", "Build this with the factory"],
+      "queue" => ["5319E7", "Build this with the garage"],
       "idea" => ["C5DEF5", "Shaped in an idea session, not queued yet"],
-      "needs_info" => ["FBCA04", "The factory asked the author a question"],
-      "needs_human" => ["D93F0B", "The factory is stuck and needs a decision"],
-      "review_me" => ["0E8A16", "The factory handed over a PR for review"]
+      "needs_info" => ["FBCA04", "The garage asked the author a question"],
+      "needs_human" => ["D93F0B", "The garage is stuck and needs a decision"],
+      "review_me" => ["0E8A16", "The garage handed over a PR for review"]
     }.freeze
 
     def self.load(path)

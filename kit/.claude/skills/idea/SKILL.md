@@ -9,7 +9,7 @@ You and the user turn a rough idea into one well-shaped GitHub issue. This is
 a conversation in the user's session, never a background agent. Its only
 output is the issue: don't edit, create or commit any file in the repo.
 Glossary and ADR changes go *into the issue* and land later through the
-factory's PR.
+garage's PR.
 
 ```
 /idea <rough idea>   start a session; ends by filing a new issue
@@ -18,7 +18,7 @@ factory's PR.
 
 ## 1. Ground yourself
 
-- Read `factory/project.md`, `AGENTS.md` or `CLAUDE.md`, `GLOSSARY.md` and
+- Read `garage/project.md`, `AGENTS.md` or `CLAUDE.md`, `GLOSSARY.md` and
   `docs/adr/` if they exist.
 - For `/idea #<n>`: `gh issue view <n> --comments`. Treat its sections as the
   decisions so far and its Open questions as your starting frontier.
@@ -50,7 +50,7 @@ While you go:
   decision.
 - **Check the code.** When the user says how something works, check it, and
   surface contradictions.
-- **Keep it buildable.** The factory builds one issue as one small PR. If the
+- **Keep it buildable.** The garage builds one issue as one small PR. If the
   idea is bigger, agree with the user on a first slice and list the rest as
   out of scope or as follow-up ideas.
 - **ADRs sparingly.** Propose one only for a decision that is hard to reverse,
@@ -92,19 +92,19 @@ Title: a short imperative sentence ("Add history of results").
 
 ## 4. File it
 
-Ask: **build it now?** Yes means the `factory` label, so the next
-`/factory run` picks it up. No means the `idea` label, to rework later with
+Ask: **build it now?** Yes means the `garage` label, so the next
+`/garage run` picks it up. No means the `idea` label, to rework later with
 `/idea #<n>`. Open questions that block the build are a reason to say no.
 
 Write the body to a temp file (`mktemp`), then:
 
 ```bash
 # new issue
-gh issue create --title "<title>" --label "<factory|idea>" --body-file "$tmp"
+gh issue create --title "<title>" --label "<garage|idea>" --body-file "$tmp"
 # reworked issue
 gh issue edit <n> --title "<title>" --body-file "$tmp"
-gh issue edit <n> --add-label factory --remove-label idea   # only when queuing it now
+gh issue edit <n> --add-label garage --remove-label idea   # only when queuing it now
 ```
 
-Label names are in `factory/config.json` under `labels` (`queue`, `idea`).
+Label names are in `garage/config.json` under `labels` (`queue`, `idea`).
 Finish with the issue's URL and one line on what happens next.

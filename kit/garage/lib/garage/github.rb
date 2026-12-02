@@ -1,7 +1,7 @@
 require "json"
 require_relative "shell"
 
-module Factory
+module Garage
   # Every GitHub call the scripts make, through the `gh` CLI. Tests swap in a fake.
   class GitHub
     def initialize(cwd)

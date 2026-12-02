@@ -5,10 +5,10 @@ class InstallerTest < Minitest::Test
   KIT = File.expand_path("..", __dir__)
 
   def setup
-    @tmp = Dir.mktmpdir("factory-install")
+    @tmp = Dir.mktmpdir("garage-install")
     @project = File.join(@tmp, "app")
     Dir.mkdir(@project)
-    Factory::Shell.run("git", "init", "-q", "-b", "trunk", cwd: @project)
+    Garage::Shell.run("git", "init", "-q", "-b", "trunk", cwd: @project)
     File.write(File.join(@project, ".gitignore"), "/node_modules/")
     @gh_calls = []
     @permission = "ADMIN"
@@ -32,55 +32,55 @@ class InstallerTest < Minitest::Test
 
   def test_install_copies_kit_and_project_files
     installer.install
-    assert exist?(".claude/skills/factory/SKILL.md")
+    assert exist?(".claude/skills/garage/SKILL.md")
     assert exist?(".claude/skills/idea/SKILL.md")
     assert exist?(".claude/agents/builder.md")
-    assert File.executable?(File.join(@project, "factory/bin/job"))
-    assert File.executable?(File.join(@project, "factory/checks.sh"))
-    assert exist?("factory/project.md")
-    assert_equal "trunk", JSON.parse(read("factory/config.json"))["base_branch"]
-    assert_equal "/node_modules/\n/factory/jobs/\n/.worktrees/\n", read(".gitignore")
-    assert_includes JSON.parse(read("factory/.kit-version"))["files"], "factory/bin/job"
+    assert File.executable?(File.join(@project, "garage/bin/job"))
+    assert File.executable?(File.join(@project, "garage/checks.sh"))
+    assert exist?("garage/project.md")
+    assert_equal "trunk", JSON.parse(read("garage/config.json"))["base_branch"]
+    assert_equal "/node_modules/\n/garage/jobs/\n/.worktrees/\n", read(".gitignore")
+    assert_includes JSON.parse(read("garage/.kit-version"))["files"], "garage/bin/job"
     labels = @gh_calls.select { |a| a[0] == "label" }.map { |a| a[2] }
-    assert_equal %w[factory idea factory:needs-info factory:needs-human factory:review-me], labels
+    assert_equal %w[garage idea garage:needs-info garage:needs-human garage:review-me], labels
   end
 
   def test_install_refuses_to_overwrite
-    FileUtils.mkdir_p(File.join(@project, "factory"))
-    File.write(File.join(@project, "factory/checks.sh"), "mine")
-    error = assert_raises(Factory::Refused) { installer.install }
-    assert_match %r{already exist.*factory/checks\.sh}m, error.message
-    assert_equal "mine", read("factory/checks.sh")
+    FileUtils.mkdir_p(File.join(@project, "garage"))
+    File.write(File.join(@project, "garage/checks.sh"), "mine")
+    error = assert_raises(Garage::Refused) { installer.install }
+    assert_match %r{already exist.*garage/checks\.sh}m, error.message
+    assert_equal "mine", read("garage/checks.sh")
   end
 
   def test_install_needs_write_access
     @permission = "READ"
-    assert_raises(Factory::Refused) { installer.install }
+    assert_raises(Garage::Refused) { installer.install }
   end
 
   def test_update_overwrites_kit_files_and_keeps_project_files
     installer.install
     File.write(File.join(@project, ".claude/agents/builder.md"), "tailored")
-    File.write(File.join(@project, "factory/checks.sh"), "my checks")
-    File.write(File.join(@project, "factory/project.md"), "my notes")
-    File.write(File.join(@project, "factory/config.json"), JSON.generate("base_branch" => "trunk", "max_rounds" => 5))
-    File.write(File.join(@project, "factory/bin/retired"), "old")
-    version = JSON.parse(read("factory/.kit-version"))
-    version["files"] << "factory/bin/retired"
-    File.write(File.join(@project, "factory/.kit-version"), JSON.generate(version))
+    File.write(File.join(@project, "garage/checks.sh"), "my checks")
+    File.write(File.join(@project, "garage/project.md"), "my notes")
+    File.write(File.join(@project, "garage/config.json"), JSON.generate("base_branch" => "trunk", "max_rounds" => 5))
+    File.write(File.join(@project, "garage/bin/retired"), "old")
+    version = JSON.parse(read("garage/.kit-version"))
+    version["files"] << "garage/bin/retired"
+    File.write(File.join(@project, "garage/.kit-version"), JSON.generate(version))
 
     u = installer
     u.update
     refute_equal "tailored", read(".claude/agents/builder.md")
-    assert_equal "my checks", read("factory/checks.sh")
-    assert_equal "my notes", read("factory/project.md")
-    config = JSON.parse(read("factory/config.json"))
+    assert_equal "my checks", read("garage/checks.sh")
+    assert_equal "my notes", read("garage/project.md")
+    config = JSON.parse(read("garage/config.json"))
     assert_equal [5, "trunk", "sonnet"], [config["max_rounds"], config["base_branch"], config["models"]["intake"]]
-    refute exist?("factory/bin/retired")
-    assert(u.log.any? { |l| l.include?("factory/config.json: labels") })
+    refute exist?("garage/bin/retired")
+    assert(u.log.any? { |l| l.include?("garage/config.json: labels") })
   end
 
   def test_update_needs_an_install
-    assert_raises(Factory::Refused) { installer.update }
+    assert_raises(Garage::Refused) { installer.update }
   end
 end

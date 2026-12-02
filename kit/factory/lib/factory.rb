@@ -1,7 +1,0 @@
-require_relative "factory/config"
-require_relative "factory/shell"
-require_relative "factory/files"
-require_relative "factory/github"
-require_relative "factory/pipeline"
-require_relative "factory/queue"
-require_relative "factory/gate"

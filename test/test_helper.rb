@@ -2,10 +2,10 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
-require_relative "../kit/factory/lib/factory"
+require_relative "../kit/garage/lib/garage"
 
-ENV["GIT_AUTHOR_NAME"] = ENV["GIT_COMMITTER_NAME"] = "Factory Test"
-ENV["GIT_AUTHOR_EMAIL"] = ENV["GIT_COMMITTER_EMAIL"] = "factory@example.test"
+ENV["GIT_AUTHOR_NAME"] = ENV["GIT_COMMITTER_NAME"] = "Garage Test"
+ENV["GIT_AUTHOR_EMAIL"] = ENV["GIT_COMMITTER_EMAIL"] = "garage@example.test"
 ENV["GIT_CONFIG_GLOBAL"] = File::NULL
 ENV["GIT_CONFIG_NOSYSTEM"] = "1"
 
@@ -26,7 +26,7 @@ class FakeGitHub
 
   def operator = "me"
 
-  def add_issue(number, title: "Add a thing", body: "Please add it.", labels: ["factory"], author: "me", comments: [])
+  def add_issue(number, title: "Add a thing", body: "Please add it.", labels: ["garage"], author: "me", comments: [])
     @issues[number] = {
       "number" => number, "title" => title, "body" => body, "author" => { "login" => author },
       "labels" => labels.map { |l| { "name" => l } }, "state" => "OPEN",
@@ -77,29 +77,29 @@ end
 # A Project with an origin, in a temp dir, and helpers that play the agents' parts.
 module ProjectSandbox
   def setup
-    @tmp = Dir.mktmpdir("factory-test")
+    @tmp = Dir.mktmpdir("garage-test")
     @origin = File.join(@tmp, "origin.git")
     @root = File.join(@tmp, "project")
     sh("git", "init", "--bare", "-b", "main", @origin, cwd: @tmp)
     sh("git", "clone", @origin, @root, cwd: @tmp)
-    FileUtils.mkdir_p(File.join(@root, "factory"))
+    FileUtils.mkdir_p(File.join(@root, "garage"))
     File.write(File.join(@root, "README.md"), "app\n")
-    File.write(File.join(@root, "factory", "checks.sh"), "#!/usr/bin/env bash\nset -euo pipefail\ntest ! -e FAIL\necho checks ok\n")
-    File.write(File.join(@root, "factory", "config.json"), "{}\n")
-    File.write(File.join(@root, ".gitignore"), "/factory/jobs/\n/.worktrees/\n")
+    File.write(File.join(@root, "garage", "checks.sh"), "#!/usr/bin/env bash\nset -euo pipefail\ntest ! -e FAIL\necho checks ok\n")
+    File.write(File.join(@root, "garage", "config.json"), "{}\n")
+    File.write(File.join(@root, ".gitignore"), "/garage/jobs/\n/.worktrees/\n")
     sh("git", "add", ".", cwd: @root)
     sh("git", "commit", "-qm", "init", cwd: @root)
     sh("git", "push", "-q", "origin", "main", cwd: @root)
     @gh = FakeGitHub.new
     @times = []
-    @pipeline = Factory::Pipeline.new(root: @root, github: @gh, clock: -> { @now || Time.now.utc })
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh, clock: -> { @now || Time.now.utc })
   end
 
   def teardown
     FileUtils.rm_rf(@tmp)
   end
 
-  def sh(*cmd, cwd:) = Factory::Shell.run(*cmd, cwd: cwd).out
+  def sh(*cmd, cwd:) = Garage::Shell.run(*cmd, cwd: cwd).out
 
   def job(id) = @pipeline.sync(@pipeline.load(id))
 
@@ -132,7 +132,7 @@ module ProjectSandbox
     verdicts.each { |r, v| write(id, "round-#{round}/review-#{r}.md", "VERDICT: #{v}\n\n## Summary\n- ok\n") }
   end
 
-  def gate(id) = Factory::Gate.new(root: @root).run(id)
+  def gate(id) = Garage::Gate.new(root: @root).run(id)
 
   # A job from a fresh issue up to `stage`.
   def job_at(stage, issue: 1, risk: "low", surfaces: "none")
@@ -157,7 +157,7 @@ module ProjectSandbox
   end
 
   def assert_refused(pattern, &block)
-    error = assert_raises(Factory::Refused, &block)
+    error = assert_raises(Garage::Refused, &block)
     assert_match pattern, error.message
   end
 end

@@ -5,8 +5,8 @@ require_relative "config"
 require_relative "files"
 require_relative "shell"
 
-module Factory
-  MARKER = "<!-- factory -->".freeze
+module Garage
+  MARKER = "<!-- garage -->".freeze
 
   TRANSITIONS = {
     "intake" => %w[needs-info rejected spec],
@@ -25,7 +25,7 @@ module Factory
   # One Job at a time in v0.
   CONCURRENCY = 1
 
-  # Jobs and their legal moves. The only writer of factory/jobs/<id>/job.json.
+  # Jobs and their legal moves. The only writer of garage/jobs/<id>/job.json.
   # GitHub side effects that belong to a move (comments, labels, the worktree,
   # the PR's draft state) happen here too, so the orchestrator never improvises them.
   class Pipeline
@@ -34,13 +34,13 @@ module Factory
     def initialize(root:, github:, config: nil, clock: -> { Time.now.utc })
       @root = File.expand_path(root)
       @github = github
-      @config = config || Config.load(File.join(@root, "factory", "config.json"))
+      @config = config || Config.load(File.join(@root, "garage", "config.json"))
       @clock = clock
     end
 
     # ---- Jobs ---------------------------------------------------------------
 
-    def jobs_dir = File.join(root, "factory", "jobs")
+    def jobs_dir = File.join(root, "garage", "jobs")
     def job_dir(id) = File.join(jobs_dir, id)
     def labels = config["labels"]
     def base = config["base_branch"]
@@ -91,7 +91,7 @@ module Factory
       job = {
         "id" => id, "issue" => issue["number"], "title" => issue["title"], "issue_url" => issue["url"],
         "pr" => nil, "pr_url" => nil,
-        "branch" => "factory/#{id}",
+        "branch" => "garage/#{id}",
         "worktree" => File.join(root, ".worktrees", id),
         "stage" => "intake", "round" => 0, "round_limit" => config["max_rounds"],
         "models" => config["models"].dup, "reviewers" => nil,
@@ -152,7 +152,7 @@ module Factory
     end
 
     # The user's words, as the next Round's input. `text` comes from
-    # /factory feedback; with `from_pr`, from the user's PR reviews since the handover.
+    # /garage feedback; with `from_pr`, from the user's PR reviews since the handover.
     def feedback(job, text: nil, from_pr: false)
       raise Refused, "#{job['id']} is #{job['stage']}, not handed-over or needs-human" unless %w[handed-over needs-human].include?(job["stage"])
       text = pr_feedback(job) if from_pr
@@ -176,16 +176,16 @@ module Factory
       !operator_reviews_since_handover(job).empty?
     end
 
-    # True when the author or the user commented after the factory's last comment.
+    # True when the author or the user commented after the garage's last comment.
     def replied?(issue)
       trusted = [issue["author"]["login"], github.operator]
-      last_factory = nil
+      last_garage = nil
       replied = false
       issue["comments"].each do |c|
         if c["body"].start_with?(MARKER)
-          last_factory = c["createdAt"]
+          last_garage = c["createdAt"]
           replied = false
-        elsif last_factory && trusted.include?(c["author"]["login"])
+        elsif last_garage && trusted.include?(c["author"]["login"])
           replied = true
         end
       end
@@ -238,7 +238,7 @@ module Factory
       want = { "needs-info" => "NEEDS-INFO", "rejected" => "REJECT", "spec" => "ACCEPT" }.fetch(stage)
       decision = job.dig("intake", "decision")
       raise Refused, "intake.md says DECISION: #{decision.inspect}, not #{want}" unless decision == want
-      title = "### Factory intake: #{decision}"
+      title = "### Garage intake: #{decision}"
       if stage == "spec"
         route(job)
         title += " (risk #{job['intake']['risk']}, reviewers: #{job['reviewers'].keys.join(', ')})"
@@ -308,7 +308,7 @@ module Factory
 
     def leave_gate(job, stage)
       checks = File.join(round_dir(job), "checks.md")
-      raise Refused, "run the gate first: factory/bin/gate #{job['id']}" unless File.exist?(checks)
+      raise Refused, "run the gate first: garage/bin/gate #{job['id']}" unless File.exist?(checks)
       h = Files.header(checks)
       raise Refused, "checks.md was written for another commit; run the gate again" unless h["COMMIT"] == git(job, "rev-parse", "HEAD").out.strip
       if stage == "review"
@@ -364,7 +364,7 @@ module Factory
       case stage
       when "handed-over" then hand_over(job)
       when "needs-human"
-        body = "### Factory: needs a human\n\n#{Files.body(path(job, 'needs-human.md'))}"
+        body = "### Garage: needs a human\n\n#{Files.body(path(job, 'needs-human.md'))}"
         if job["pr"]
           github.pr_ready(job["pr"]) if github.pr_draft?(job["pr"])
           comment("pr", job["pr"], body)
@@ -388,7 +388,7 @@ module Factory
       reviews = job["reviews"].map { |r, v| "- #{r}: #{v} (round-#{job['round']}/review-#{r}.md)" }.join("\n")
       github.pr_ready(job["pr"]) if github.pr_draft?(job["pr"])
       comment("pr", job["pr"], <<~MD)
-        ### Factory: ready for your review
+        ### Garage: ready for your review
 
         Round #{job['round']}: the gate passed and every review passed.
 
@@ -397,7 +397,7 @@ module Factory
         **Reviews**
         #{reviews}
 
-        Merge this PR to accept it. To ask for changes, submit a PR review (a "Comment" review works on your own PR), then run `/factory run`.
+        Merge this PR to accept it. To ask for changes, submit a PR review (a "Comment" review works on your own PR), then run `/garage run`.
       MD
       github.edit_labels("issue", job["issue"], add: [labels["review_me"]])
     end
@@ -405,7 +405,7 @@ module Factory
     def enter_rejected_from_waiting(job, old)
       raise Refused, "use `job reject` to reject a waiting job" unless File.exist?(path(job, "rejection.md"))
       reason = File.read(path(job, "rejection.md")).split("\n", 2)[1].to_s.strip
-      comment("issue", job["issue"], "### Factory: rejected\n\n#{reason}")
+      comment("issue", job["issue"], "### Garage: rejected\n\n#{reason}")
       waiting = { "needs-info" => labels["needs_info"], "needs-human" => labels["needs_human"], "handed-over" => labels["review_me"] }[old]
       github.edit_labels("issue", job["issue"], remove: [labels["queue"], waiting])
       return unless job["pr"]
@@ -436,7 +436,7 @@ module Factory
       unless comments.empty?
         lines += ["", "## Comments"]
         comments.each do |c|
-          who = c["body"].start_with?(MARKER) ? "factory" : "@#{c['author']['login']}"
+          who = c["body"].start_with?(MARKER) ? "garage" : "@#{c['author']['login']}"
           lines += ["", "### #{who}, #{c['createdAt']}", "", Files.quote(c["body"].delete_prefix(MARKER))]
         end
       end

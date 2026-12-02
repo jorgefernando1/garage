@@ -1,4 +1,4 @@
-module Factory
+module Garage
   # Reading the files agents and scripts write. Each starts with a header:
   # `KEY: value` lines (or one bare verdict line) up to the first blank line.
   module Files

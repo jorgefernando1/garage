@@ -18,7 +18,7 @@ installer = Kit::Installer.new(kit_root: File.expand_path("..", __dir__), projec
 begin
   update ? installer.update : installer.install
   puts installer.log
-rescue Factory::Refused => e
+rescue Garage::Refused => e
   puts installer.log
   abort "install: #{e.message}"
 end

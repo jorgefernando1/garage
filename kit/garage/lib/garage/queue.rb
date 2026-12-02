@@ -1,8 +1,8 @@
 require "time"
 require_relative "pipeline"
 
-module Factory
-  # What /factory run should do with each labeled issue, and the summary table.
+module Garage
+  # What /garage run should do with each labeled issue, and the summary table.
   class Queue
     Row = Struct.new(:action, :issue, :job, :stage, :note) do
       def to_s = [action, issue, job || "-", stage || "-", note].join("\t")
@@ -40,7 +40,7 @@ module Factory
         when "needs-human"
           other << Row.new("wait", n, job["id"], job["stage"], "read needs-human.md, then give feedback or reject")
         when "rejected"
-          other << Row.new("skip", n, job["id"], job["stage"], "rejected; delete factory/jobs/#{job['id']} to retry")
+          other << Row.new("skip", n, job["id"], job["stage"], "rejected; delete garage/jobs/#{job['id']} to retry")
         when "merged"
           other << Row.new("skip", n, job["id"], job["stage"], "merged")
         else

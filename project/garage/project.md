@@ -1,7 +1,7 @@
-# Project notes for the factory
+# Project notes for the garage
 
-Every factory agent reads this file. `/factory setup` fills it in; edit it
-whenever the factory gets something about this Project wrong. Keep it short.
+Every garage agent reads this file. `/garage setup` fills it in; edit it
+whenever the garage gets something about this Project wrong. Keep it short.
 
 ## What this project is for
 
@@ -18,7 +18,7 @@ input meets queries, shells or HTML. Paths, not principles.)
 
 ## A human always decides
 
-(Changes the factory must flag in its handover: schema migrations, new
+(Changes the garage must flag in its handover: schema migrations, new
 dependencies, public copy, pricing, deploy config, ...)
 
 ## Notes for the builder

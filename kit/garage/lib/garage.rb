@@ -1,0 +1,7 @@
+require_relative "garage/config"
+require_relative "garage/shell"
+require_relative "garage/files"
+require_relative "garage/github"
+require_relative "garage/pipeline"
+require_relative "garage/queue"
+require_relative "garage/gate"

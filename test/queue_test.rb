@@ -3,7 +3,7 @@ require_relative "test_helper"
 class QueueTest < Minitest::Test
   include ProjectSandbox
 
-  def rows = Factory::Queue.new(@pipeline).rows.map(&:to_a)
+  def rows = Garage::Queue.new(@pipeline).rows.map(&:to_a)
 
   def test_new_issues_fill_the_one_free_slot_and_the_rest_hold
     @gh.add_issue(1, title: "First")
@@ -32,7 +32,7 @@ class QueueTest < Minitest::Test
     move(id, "needs-info")
     assert_equal "wait", rows.first[0]
     @gh.issues[1]["comments"] = [
-      { "author" => { "login" => "me" }, "body" => "#{Factory::MARKER}\nQuestion?", "createdAt" => "t1" },
+      { "author" => { "login" => "me" }, "body" => "#{Garage::MARKER}\nQuestion?", "createdAt" => "t1" },
       { "author" => { "login" => "me" }, "body" => "Answer.", "createdAt" => "t2" }
     ]
     assert_equal ["resume", 1, id, "needs-info", "the author replied"], rows.first

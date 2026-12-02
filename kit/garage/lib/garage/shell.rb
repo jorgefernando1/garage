@@ -1,6 +1,6 @@
 require "open3"
 
-module Factory
+module Garage
   # A refused command or transition. Its message says why, for the orchestrator.
   class Refused < StandardError; end
 

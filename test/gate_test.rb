@@ -22,15 +22,15 @@ class GateTest < Minitest::Test
 
   def test_it_runs_the_main_checkouts_checks_not_the_branchs
     id = job_at("gate")
-    build(id, file: "factory/checks.sh", content: "exit 0\n")
+    build(id, file: "garage/checks.sh", content: "exit 0\n")
     build(id, file: "FAIL", content: "")
     r = gate(id)
     refute r.pass?
-    assert_equal ["M factory/checks.sh"], r.protected
+    assert_equal ["M garage/checks.sh"], r.protected
   end
 
   def test_adding_a_file_under_a_protected_pattern_is_allowed
-    File.write(File.join(@root, "factory", "config.json"), JSON.generate("protected_paths" => ["db/*"]))
+    File.write(File.join(@root, "garage", "config.json"), JSON.generate("protected_paths" => ["db/*"]))
     sh("git", "commit", "-qam", "protect db", cwd: @root)
     sh("git", "push", "-q", "origin", "main", cwd: @root)
     id = job_at("gate")

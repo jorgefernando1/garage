@@ -1,4 +1,4 @@
-# Local AI Factory
+# Garage
 
 A kit that turns rough ideas into shaped GitHub issues, and labeled issues into pull requests, using Claude Code agents.
 
@@ -7,11 +7,11 @@ A kit that turns rough ideas into shaped GitHub issues, and labeled issues into 
 ### Setup
 
 **Kit**:
-This repository: the factory's skill, agents, scripts and install guide, installed into each Project.
+This repository: the garage's skill, agents, scripts and install guide, installed into each Project.
 _Avoid_: Template, starter, framework
 
 **Project**:
-A repository the Kit is installed into, whose issues the factory works on.
+A repository the Kit is installed into, whose issues the garage works on.
 _Avoid_: Target repo, app, codebase
 
 ### Ideas
@@ -27,7 +27,7 @@ _Avoid_: Draft, backlog item
 ### Pipeline
 
 **Queue**:
-The set of open Issues in a Project labeled `factory`; the only work the pipeline picks up.
+The set of open Issues in a Project labeled `garage`; the only work the pipeline picks up.
 _Avoid_: Backlog, inbox
 
 **Job**:

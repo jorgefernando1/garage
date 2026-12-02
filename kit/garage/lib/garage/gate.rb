@@ -2,9 +2,9 @@ require "json"
 require_relative "config"
 require_relative "shell"
 
-module Factory
+module Garage
   # Does a job's branch pass the Project's checks? Runs the main checkout's
-  # factory/checks.sh inside the job's worktree, so a branch can't change the
+  # garage/checks.sh inside the job's worktree, so a branch can't change the
   # checks it is judged by, and fails a branch that modifies or deletes a file
   # matching `protected_paths` (fnmatch patterns where `*` also matches `/`).
   class Gate
@@ -16,21 +16,21 @@ module Factory
 
     def initialize(root:, config: nil)
       @root = File.expand_path(root)
-      @config = config || Config.load(File.join(@root, "factory", "config.json"))
+      @config = config || Config.load(File.join(@root, "garage", "config.json"))
     end
 
     def run(job_id)
-      job = JSON.parse(File.read(File.join(@root, "factory", "jobs", job_id, "job.json")))
+      job = JSON.parse(File.read(File.join(@root, "garage", "jobs", job_id, "job.json")))
       raise Refused, "#{job_id} hasn't started a build round" if job["round"] < 1
       worktree = job["worktree"]
       commit = Shell.run("git", "rev-parse", "HEAD", cwd: worktree).out.strip
       protected = protected_changes(worktree)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      res = Shell.run("bash", File.join(@root, "factory", "checks.sh"), cwd: worktree, check: false)
+      res = Shell.run("bash", File.join(@root, "garage", "checks.sh"), cwd: worktree, check: false)
       seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to_i
       code = res.status.exitstatus
       result = Result.new(code.zero? && protected.empty? ? "PASS" : "FAIL", code, seconds, protected, commit)
-      write(File.join(@root, "factory", "jobs", job_id, "round-#{job['round']}"), result, res.out + res.err)
+      write(File.join(@root, "garage", "jobs", job_id, "round-#{job['round']}"), result, res.out + res.err)
       result
     end
 
