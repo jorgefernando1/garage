@@ -70,10 +70,15 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 | `reviewers.security` | when intake flags `security`; `sonnet` |
 | `max_rounds` | 3 |
 | `protected_paths` | `garage/checks.sh`, `garage/config.json` |
+| `bot` | unset; the login the garage acts as, never trusted |
+| `operators` | unset, meaning the `gh` login; logins whose comments and PR reviews count |
 
 `reviewers` is replaced as a whole, so removing one sticks. A new reviewer
 needs a `.claude/agents/reviewer-<name>.md` and a `when` that is `always` or a
 surface intake can flag.
+
+Trust comes from `operators`, and the `bot` is never trusted even when listed
+there: see [ADR 0002](docs/adr/0002-trust-from-configured-operators.md).
 
 ## Layout
 
