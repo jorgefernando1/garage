@@ -32,7 +32,11 @@ module Garage
           "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
         }
       },
-      "protected_paths" => ["garage/checks.sh", "garage/config.json"]
+      "protected_paths" => ["garage/checks.sh", "garage/config.json"],
+      # The GitHub login the garage acts as. Nil means not set.
+      "bot" => nil,
+      # Logins whose comments and PR reviews the garage trusts. Nil means the `gh` login.
+      "operators" => nil
     }.freeze
 
     # Settings a Project replaces as a whole: removing a reviewer must stick.

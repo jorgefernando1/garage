@@ -14,6 +14,14 @@ _Avoid_: Template, starter, framework
 A repository the Kit is installed into, whose issues the garage works on.
 _Avoid_: Target repo, app, codebase
 
+**Bot**:
+The GitHub account the garage acts as, named by `bot` in a Project's `garage/config.json`; never trusted as a source of instructions or feedback.
+_Avoid_: Service account, machine user
+
+**Operator**:
+A human whose issue comments and PR reviews the garage trusts as instructions and feedback, listed in `operators` in a Project's `garage/config.json`.
+_Avoid_: Owner, user, admin
+
 ### Ideas
 
 **Idea session**:

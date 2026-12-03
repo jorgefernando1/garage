@@ -70,10 +70,25 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 | `reviewers.security` | when intake flags `security`; `sonnet` |
 | `max_rounds` | 3 |
 | `protected_paths` | `garage/checks.sh`, `garage/config.json` |
+| `bot` | unset; the login the garage acts as, never trusted |
+| `operators` | unset, meaning the `gh` login; logins whose comments and PR reviews count |
 
 `reviewers` is replaced as a whole, so removing one sticks. A new reviewer
 needs a `.claude/agents/reviewer-<name>.md` and a `when` that is `always` or a
 surface intake can flag.
+
+Trust comes from `operators`, and the `bot` is never trusted even when listed
+there: see [ADR 0002](docs/adr/0002-trust-from-configured-operators.md).
+
+## Dashboard
+
+`garage/dashboard.html` shows the Jobs as a read-only board, one column per
+stage, refreshed every 5 seconds. Serve `garage/` from the Project root with
+Python 3, then open http://localhost:8000/dashboard.html:
+
+```bash
+cd garage && python3 -m http.server 8000 --bind 127.0.0.1
+```
 
 ## Layout
 
@@ -95,7 +110,7 @@ The tests drive the real scripts against temporary git repos with a fake GitHub.
 
 ## Not yet
 
-Dashboard, per-Job cost, parallel Jobs, auto-merge: tracked as issues.
+Per-Job cost, parallel Jobs, auto-merge: tracked as issues.
 
 Inspired by ZazenCodes' software factory for Claude Code; this Kit is written
 from scratch.

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garage dashboard</title>
+<link rel="stylesheet" href="vendor/simple.css">
+<style>
+  [hidden] { display: none !important; }
+  body { display: block; font-size: 15px; }
+  main { padding: 0 12px 12px; }
+  header { padding-bottom: 1rem; }
+  .note { margin: 8px auto 0; max-width: 40rem; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--standard-border-radius); background: var(--accent-bg); font-size: 13px; }
+  .board { display: flex; gap: 10px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
+  .board > .column { flex: 0 0 220px; min-height: 120px; margin: 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--standard-border-radius); background: var(--accent-bg); }
+  .board > .column > h2 { margin: 2px 4px 8px; font-size: 14px; display: flex; justify-content: space-between; }
+  .count { color: var(--text-light); font-weight: normal; }
+  .board .card { margin: 0 0 8px; padding: 8px; border: 1px solid var(--border); border-radius: var(--standard-border-radius); background: var(--bg); font-size: 13px; cursor: pointer; }
+  .board .card:hover, .board .card:focus { border-color: var(--accent); outline: none; }
+  .board .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card-id { font-family: var(--mono-font); font-size: 12px; word-break: break-all; margin-bottom: 4px; }
+  .row { display: flex; gap: 6px; }
+  .label { color: var(--text-light); min-width: 70px; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); margin: 0; padding: 12px 16px; float: none; border: 0; border-left: 1px solid var(--border); border-radius: 0; box-sizing: border-box; overflow: auto; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; }
+  .panel-head h2 { margin: 0; font-size: 16px; font-family: var(--mono-font); word-break: break-all; }
+  #panel-files { list-style: none; padding: 0; margin: 12px 0; }
+  #panel-files li { margin: 2px 0; }
+  .file { background: none; border: 0; padding: 2px 0; color: var(--accent); cursor: pointer; font: inherit; text-align: left; }
+  .file.selected { font-weight: bold; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Garage dashboard</h1>
+  <p id="status">Serving garage/ · waiting for the first poll</p>
+  <p id="note" class="note" hidden></p>
+</header>
+<main>
+  <div id="board" class="board"></div>
+  <aside id="panel" class="panel" hidden>
+    <div class="panel-head">
+      <h2 id="panel-title"></h2>
+      <button type="button" id="panel-close">Close</button>
+    </div>
+    <ul id="panel-files"></ul>
+    <pre id="panel-text"></pre>
+  </aside>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  var POLL_MS = 5000;
+  var STAGES = ['intake', 'needs-info', 'spec', 'build', 'gate', 'review', 'handed-over', 'needs-human', 'merged', 'rejected'];
+  var UNKNOWN = 'unknown';
+  var DASH = '—';
+
+  var state = {
+    selectedId: null, selectedFile: null, files: [], fileReq: 0,
+    lastOk: null, failed: false,
+    cards: null, boardKey: null, filesKey: null, shownText: null
+  };
+
+  var board = document.getElementById('board');
+  var statusLine = document.getElementById('status');
+  var note = document.getElementById('note');
+  var panel = document.getElementById('panel');
+  var panelTitle = document.getElementById('panel-title');
+  var panelFiles = document.getElementById('panel-files');
+  var panelText = document.getElementById('panel-text');
+
+  // The single escape point: every value reaches the DOM as text, or as an attribute set by setAttribute.
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function show(value) {
+    return value === null || value === undefined || value === '' || typeof value === 'object' ? DASH : String(value);
+  }
+
+  function safeUrl(url) {
+    return typeof url === 'string' && url.indexOf('https://') === 0 ? url : null;
+  }
+
+  function linkOrText(text, url) {
+    var href = safeUrl(url);
+    if (!href) { return el('span', null, text); }
+    var link = el('a', { target: '_blank', rel: 'noopener noreferrer' }, text);
+    link.setAttribute('href', href);
+    return link;
+  }
+
+  function row(label, valueNode) {
+    var node = el('div', { 'class': 'row' });
+    node.appendChild(el('span', { 'class': 'label' }, label));
+    node.appendChild(valueNode);
+    return node;
+  }
+
+  // Only GET requests, only to relative URLs under jobs/.
+  function read(url) {
+    if (url.indexOf('jobs/') !== 0) {
+      return Promise.reject(new Error('refusing ' + url));
+    }
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      if (res.status === 404) { return { missing: true }; }
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.text().then(function (text) { return { text: text }; });
+    });
+  }
+
+  // Entries of a server directory listing: { name, isDir }.
+  function dirEntries(path) {
+    return read(path).then(function (r) {
+      if (r.missing) { throw new Error('no listing at ' + path); }
+      var doc = new DOMParser().parseFromString(r.text, 'text/html');
+      var entries = [];
+      Array.prototype.forEach.call(doc.querySelectorAll('a'), function (a) {
+        var href = a.getAttribute('href') || '';
+        if (href === '' || href.charAt(0) === '?' || href.charAt(0) === '/' || /^[a-z]+:/i.test(href)) { return; }
+        var isDir = href.slice(-1) === '/';
+        var name;
+        try { name = decodeURIComponent(isDir ? href.slice(0, -1) : href); } catch (e) { return; }
+        if (name === '' || name === '.' || name === '..' || name.indexOf('/') !== -1) { return; }
+        entries.push({ name: name, isDir: isDir });
+      });
+      return entries;
+    });
+  }
+
+  function loadJob(id) {
+    return read('jobs/' + encodeURIComponent(id) + '/job.json').then(function (r) {
+      if (r.missing) { return null; }
+      var data = JSON.parse(r.text);
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+    }).catch(function () { return null; });
+  }
+
+  // Text of a round file, null when missing. Rejects when unreadable.
+  function loadRoundFile(id, round, name) {
+    var url = 'jobs/' + encodeURIComponent(id) + '/round-' + round + '/' + encodeURIComponent(name);
+    return read(url).then(function (r) { return r.missing ? null : r.text; });
+  }
+
+  function roundOf(job) {
+    return job && Number.isInteger(job.round) && job.round >= 1 ? job.round : 0;
+  }
+
+  function reviewerNames(job) {
+    var reviewers = job.reviewers;
+    return reviewers && typeof reviewers === 'object' && !Array.isArray(reviewers) ? Object.keys(reviewers) : [];
+  }
+
+  function loadGate(id, round) {
+    if (round < 1) { return Promise.resolve(DASH); }
+    return loadRoundFile(id, round, 'checks.md').then(function (text) {
+      if (text === null) { return 'not run'; }
+      var line = text.split(/\r?\n/).slice(0, 10).filter(function (l) { return l.indexOf('GATE:') === 0; })[0];
+      if (line === undefined) { return 'invalid'; }
+      var value = line.slice(5).trim();
+      return value === 'PASS' || value === 'FAIL' ? value : 'invalid';
+    }).catch(function () { return 'unreadable'; });
+  }
+
+  function loadReview(id, round, name) {
+    return loadRoundFile(id, round, 'review-' + name + '.md').then(function (text) {
+      if (text === null) { return 'pending'; }
+      var match = /^VERDICT:\s*(PASS|CHANGES)\s*$/.exec(text.split(/\r?\n/)[0]);
+      return match ? match[1] : 'invalid';
+    }).catch(function () { return 'unreadable'; });
+  }
+
+  function loadCard(id) {
+    return loadJob(id).then(function (job) {
+      var round = roundOf(job);
+      var names = job && round >= 1 ? reviewerNames(job) : [];
+      var reviews = Promise.all(names.map(function (name) {
+        return loadReview(id, round, name).then(function (verdict) { return { name: name, verdict: verdict }; });
+      }));
+      return Promise.all([loadGate(id, round), reviews]).then(function (results) {
+        return { id: id, job: job, gate: results[0], reviews: results[1] };
+      });
+    });
+  }
+
+  function stageOf(job) {
+    return job && STAGES.indexOf(job.stage) !== -1 ? job.stage : UNKNOWN;
+  }
+
+  function cardNode(card) {
+    var job = card.job || {};
+    var node = el('article', { 'class': card.id === state.selectedId ? 'card selected' : 'card', tabindex: '0' });
+    node.appendChild(el('div', { 'class': 'card-id' }, card.id));
+    node.appendChild(row('title', el('span', null, show(job.title))));
+    var issue = show(job.issue);
+    node.appendChild(row('issue', linkOrText(issue === DASH ? issue : '#' + issue, job.issue_url)));
+    var pr = show(job.pr);
+    node.appendChild(row('PR', linkOrText(pr === DASH ? pr : '#' + pr, job.pr_url)));
+    node.appendChild(row('round', el('span', null, show(job.round))));
+    node.appendChild(row('gate', el('span', null, card.gate)));
+    card.reviews.forEach(function (review) {
+      node.appendChild(row('review ' + review.name, el('span', null, review.verdict)));
+    });
+    if (!card.job) { node.appendChild(row('job.json', el('span', null, 'unreadable'))); }
+    node.addEventListener('click', function () { openPanel(card.id); });
+    node.addEventListener('keydown', function (event) { if (event.key === 'Enter') { openPanel(card.id); } });
+    return node;
+  }
+
+  // Rebuilds the board only when something on it changed, and keeps the scroll position when it does.
+  function drawBoard(cards) {
+    state.cards = cards;
+    var key = JSON.stringify([state.selectedId, cards]);
+    if (key === state.boardKey) { return; }
+    state.boardKey = key;
+    var order = STAGES.concat([UNKNOWN]);
+    var buckets = {};
+    order.forEach(function (stage) { buckets[stage] = []; });
+    cards.forEach(function (card) { buckets[stageOf(card.job)].push(card); });
+    var left = board.scrollLeft;
+    var top = window.scrollY;
+    board.replaceChildren.apply(board, order.map(function (stage) {
+      var column = el('section', { 'class': 'column' });
+      var heading = el('h2', null, stage);
+      heading.appendChild(el('span', { 'class': 'count' }, String(buckets[stage].length)));
+      column.appendChild(heading);
+      buckets[stage].forEach(function (card) { column.appendChild(cardNode(card)); });
+      return column;
+    }));
+    board.scrollLeft = left;
+    window.scrollTo({ top: top, behavior: 'instant' });
+  }
+
+  function showStatus() {
+    var last = state.lastOk ? state.lastOk.toLocaleTimeString() : 'none yet';
+    statusLine.textContent = 'Serving garage/ · last successful poll: ' + last + (state.failed ? ' (latest poll failed)' : '');
+  }
+
+  function showNote(text) {
+    note.textContent = text;
+    note.hidden = false;
+  }
+
+  function clearNote() {
+    note.textContent = '';
+    note.hidden = true;
+  }
+
+  // Touches the DOM only when the text changes, so a poll does not move the reader's place.
+  function setPre(text) {
+    if (text === state.shownText) { return; }
+    state.shownText = text;
+    panelText.textContent = text;
+  }
+
+  function renderFiles() {
+    var key = JSON.stringify([state.files, state.selectedFile]);
+    if (key === state.filesKey) { return; }
+    state.filesKey = key;
+    var nodes = state.files.map(function (name) {
+      var button = el('button', { type: 'button', 'class': name === state.selectedFile ? 'file selected' : 'file' }, name);
+      button.addEventListener('click', function () { openFile(name); });
+      var item = el('li', null);
+      item.appendChild(button);
+      return item;
+    });
+    if (nodes.length === 0) { nodes.push(el('li', null, 'No .md files.')); }
+    panelFiles.replaceChildren.apply(panelFiles, nodes);
+  }
+
+  function loadFile(name) {
+    var req = ++state.fileReq;
+    var id = state.selectedId;
+    return read('jobs/' + encodeURIComponent(id) + '/' + encodeURIComponent(name)).then(function (r) {
+      if (req !== state.fileReq) { return; }
+      setPre(r.missing ? 'File not found.' : r.text);
+    }).catch(function () {
+      if (req === state.fileReq) { setPre('Could not read this file.'); }
+    });
+  }
+
+  function openFile(name) {
+    state.selectedFile = name;
+    renderFiles();
+    loadFile(name);
+  }
+
+  // ids is the latest board listing, or null when opening a panel.
+  function refreshPanel(ids) {
+    var id = state.selectedId;
+    if (id === null) { return Promise.resolve(); }
+    if (ids && ids.indexOf(id) === -1) {
+      closePanel();
+      showNote('Job ' + id + ' is gone, so the panel was closed.');
+      return Promise.resolve();
+    }
+    return dirEntries('jobs/' + encodeURIComponent(id) + '/').then(function (entries) {
+      if (state.selectedId !== id) { return; }
+      state.files = entries.filter(function (e) { return !e.isDir && /\.md$/.test(e.name); }).map(function (e) { return e.name; });
+      renderFiles();
+      if (state.selectedFile === null) { return; }
+      if (state.files.indexOf(state.selectedFile) === -1) {
+        state.selectedFile = null;
+        renderFiles();
+        setPre('This file is gone.');
+        return;
+      }
+      return loadFile(state.selectedFile);
+    }).catch(function () {
+      if (state.selectedId === id) { setPre('Could not read this job folder.'); }
+    });
+  }
+
+  function openPanel(id) {
+    if (id === state.selectedId) { return; }
+    state.selectedId = id;
+    state.selectedFile = null;
+    state.files = [];
+    state.fileReq++;
+    state.filesKey = null;
+    clearNote();
+    panelTitle.textContent = 'Job ' + id;
+    panelFiles.replaceChildren(el('li', null, 'Loading…'));
+    setPre('Choose a file.');
+    panel.hidden = false;
+    if (state.cards) { drawBoard(state.cards); }
+    refreshPanel(null);
+  }
+
+  function closePanel() {
+    state.selectedId = null;
+    state.selectedFile = null;
+    state.files = [];
+    state.fileReq++;
+    panel.hidden = true;
+    if (state.cards) { drawBoard(state.cards); }
+  }
+
+  function poll() {
+    return dirEntries('jobs/').then(function (entries) {
+      var ids = entries.filter(function (e) { return e.isDir; }).map(function (e) { return e.name; });
+      return Promise.all(ids.map(function (id) { return loadCard(id); })).then(function (cards) {
+        drawBoard(cards);
+        state.lastOk = new Date();
+        state.failed = false;
+        return refreshPanel(ids);
+      });
+    }).catch(function () {
+      state.failed = true;
+    }).then(showStatus);
+  }
+
+  // Chained, so a slow poll never overlaps the next one.
+  function tick() {
+    poll().then(function () { setTimeout(tick, POLL_MS); });
+  }
+
+  document.getElementById('panel-close').addEventListener('click', closePanel);
+  tick();
+})();
+</script>
+</body>
+</html>
