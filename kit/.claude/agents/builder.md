@@ -53,9 +53,23 @@ rewrites files across the repo.
 - Short one-line commit messages, one commit per distinct piece of work.
   Stage explicit paths, never `git add -A`. Leave `git status --porcelain` empty.
 - `git push -u origin <branch>`. Push only this branch.
-- If the branch has no PR yet (`gh pr view <branch>` fails), open a draft:
-  `gh pr create --draft --base <base> --head <branch> --title "<spec title>" --body "Closes #<issue>"`
-  plus a blank line and your Summary. Never mark it ready, never merge it.
+- If the branch has no PR yet (`gh pr view <branch>` fails), open a draft.
+  The PR body is written once, when the draft is opened. Never edit it later.
+  - Read `garage/pr-template.md` from the worktree.
+  - Fill every section from the issue, `spec.md`, `build.md` and your own
+    `checks.sh` run from the Test step. The Gate has not run yet when the draft
+    opens (it runs after the build), so do not claim a Gate pass; write that
+    "How I know it works" cites your `checks.sh` run. Replace `<issue>` in the
+    first line with the issue number. Remove each hint comment. A section with
+    nothing to say is written as `None`, not dropped. Keep the six headings in
+    order.
+  - Write the filled body, and the spec title, to files in the system temp
+    directory (not the worktree or the main checkout; temp files do not count
+    against the "one garage file" rule). Never put issue text or the title into
+    a shell command as typed text.
+  - `gh pr create --draft --base <base> --head <branch> --title "$(cat <title-file>)" --body-file <body-file>`.
+    Never mark it ready, never merge it.
+- If `gh pr view <branch>` already finds a PR, do not edit its body.
 
 ## build.md
 
