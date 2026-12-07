@@ -4,8 +4,9 @@ A Kit that turns rough ideas into shaped GitHub issues, and labeled issues into
 pull requests, with Claude Code agents. You stay the one who merges.
 
 ```
-/idea <rough idea>  ──grilling session──▶  issue labeled `idea` (rework with /idea #n)
-                                            or `garage` (queued)
+/garage idea <rough idea> ─▶ shape now: grilling session ─▶ issue labeled `garage` (queued)
+                          └▶ shape later: issue labeled `garage:rough-idea`
+                             (shape it with /garage idea #n)
 /garage run        ──▶ intake ──▶ spec ──▶ build ──▶ gate ──▶ review ──▶ PR handed over
                          │                    ▲        │ FAIL     │ CHANGES
                          │                    └────────┴──────────┘  (max 3 Rounds)
@@ -32,8 +33,8 @@ Push the install to the default branch before the first run: Jobs branch from
 ## Use it
 
 ```
-/idea <rough idea>           shape an idea into an issue
-/idea #<n>                   rework an idea issue
+/garage idea <rough idea>   shape an idea into an issue, now or later
+/garage idea #<n>           shape an issue further and rewrite its body
 /garage run                 build queued issues, one Job at a time
 /garage run <n>             build issue #n now
 /garage status              what runs, what waits on you

@@ -25,12 +25,16 @@ _Avoid_: Owner, user, admin
 ### Ideas
 
 **Idea session**:
-An interactive conversation with the user that grills a rough idea into shape and ends by filing one Issue.
+An interactive conversation, started with `/garage idea`, that grills a rough idea into shape and ends by filing one Issue.
 _Avoid_: Brainstorm, grill, idea factory
 
 **Idea**:
 An Issue produced by an Idea session that is not yet in the Queue, waiting for the user to rework or queue it.
 _Avoid_: Draft, backlog item
+
+**Rough idea**:
+An Issue filed by quick capture, labeled `garage:rough-idea`, holding the user's words and a summary, not yet shaped; `/garage idea #<n>` shapes it.
+_Avoid_: Draft idea, raw idea
 
 ### Pipeline
 
