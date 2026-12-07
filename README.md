@@ -3,15 +3,23 @@
 A Kit that turns rough ideas into shaped GitHub issues, and labeled issues into
 pull requests, with Claude Code agents. You stay the one who merges.
 
-```
-/garage idea <rough idea> ─▶ shape now: grilling session ─▶ issue labeled `garage` (queued)
-                          └▶ shape later: issue labeled `garage:rough-idea`
-                             (shape it with /garage idea #n)
-/garage run        ──▶ intake ──▶ spec ──▶ build ──▶ gate ──▶ review ──▶ PR handed over
-                         │                    ▲        │ FAIL     │ CHANGES
-                         │                    └────────┴──────────┘  (max 3 Rounds)
-                         └─ NEEDS-INFO: questions on the issue · REJECT: reason on the issue
-you                 ──▶ merge the PR, or submit a PR review and /garage run again
+```mermaid
+flowchart LR
+    idea["/garage idea &lt;rough idea&gt;"] -->|"shape now: grilling session"| queued["issue labeled garage (queued)"]
+    idea -->|"shape later"| rough["issue labeled garage:rough-idea"]
+    rough -->|"/garage idea #n"| queued
+
+    queued -->|"/garage run"| intake
+    intake --> spec --> build --> gate --> review --> handed["PR handed over"]
+    gate -->|"FAIL"| build
+    review -->|"CHANGES (max 3 Rounds)"| build
+
+    intake -->|"NEEDS-INFO"| info["questions on the issue"]
+    info -->|"/garage feedback n text: issue reshaped"| intake
+    intake -->|"REJECT"| rejected["reason on the issue"]
+
+    handed -->|"merge the PR"| done([merged])
+    handed -->|"PR review, then /garage run"| build
 ```
 
 Words used here are defined in [GLOSSARY.md](GLOSSARY.md).
@@ -47,6 +55,13 @@ A finished Job is a **ready PR labeled `garage:review-me`**. Merge it to
 accept it. To ask for changes, submit a PR review with comments (GitHub
 doesn't let you "Request changes" on your own PR, and without a Bot the garage
 opens PRs as you, so a "Comment" review is the way), then run `/garage run`.
+
+When intake needs more, the Job waits in **needs-info** with its questions on
+the issue. Answer with `/garage feedback <n> <text>`: your words are posted on
+the issue as a bot comment marked `<!-- garage-feedback -->`, shown to the
+agents as "Operator feedback via /garage", and the Job goes back to intake.
+After such a rework intake rewrites the issue body (the **Reshaped issue**); the
+earlier versions stay in `garage/jobs/<id>/` as `issue-v<k>.md`.
 
 ## Update a Project
 
@@ -94,13 +109,15 @@ comments are yours. To have it act as a separate GitHub account instead:
 
 Every `gh` call and the builder's `git commit` and `git push` then go through
 `garage/bin/as-bot`, which uses the token and authors commits as the bot
-(the commit email is looked up from the token; `GARAGE_BOT_NAME` and `GARAGE_BOT_EMAIL` override the identity). The token stays
+(the commit email is looked up from the token, so the Kit bakes in no address;
+`GARAGE_BOT_NAME` and `GARAGE_BOT_EMAIL` override the identity). The token stays
 per machine and outside the repo. The Bot is all or nothing: once `bot` is set,
 a missing or broken token stops the garage with an error and it never falls back
 to your account. Unset `bot` to go back to acting as yourself.
 
 Trust comes from `operators`, and the `bot` is never trusted even when listed
-there: see [ADR 0002](docs/adr/0002-trust-from-configured-operators.md).
+there. The one exception is its `<!-- garage-feedback -->` comments, which carry
+your words from `/garage feedback`: see [ADR 0002](docs/adr/0002-trust-from-configured-operators.md).
 
 ## Dashboard
 
@@ -118,6 +135,7 @@ cd garage && python3 -m http.server 8000 --bind 127.0.0.1
 kit/        Kit-owned files, copied into each Project at the same paths
 project/    Project-owned starter files, written once at install
 lib/        the installer
+docs/adr/   decisions worth keeping
 bin/        install, test
 test/       Minitest; bin/test runs it
 ```
