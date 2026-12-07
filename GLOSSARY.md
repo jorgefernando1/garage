@@ -15,7 +15,7 @@ A repository the Kit is installed into, whose issues the garage works on.
 _Avoid_: Target repo, app, codebase
 
 **Bot**:
-The GitHub account the garage acts as, named by `bot` in a Project's `garage/config.json`; never trusted as a source of instructions or feedback.
+An optional separate GitHub account the garage acts as, named by `bot` in a Project's `garage/config.json`; never trusted as a source of instructions or feedback. When unset, the garage acts as the `gh` login.
 _Avoid_: Service account, machine user
 
 **Operator**:
