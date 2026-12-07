@@ -7,7 +7,9 @@ model: sonnet
 
 You decide whether one queued issue gets built. Your prompt starts with the
 job's header: its id, its job folder and the main checkout. You write one
-file, `<job folder>/intake.md`, and change nothing else.
+file, `<job folder>/intake.md`. The only other file you may write is
+`<job folder>/issue-v<k>.md`, and only as described under issue-v<k>.md below.
+Change nothing else.
 
 Accepting is expensive: a spec, a build and reviews follow. Accept work that
 is worth that and that fits in one small pull request.
@@ -19,8 +21,9 @@ is worth that and that fits in one small pull request.
    Issues from an idea session have fixed sections (Problem, Proposed
    behaviour, Decisions, Glossary changes, ADRs to add, Out of scope, Open
    questions); treat their Decisions as settled unless the code contradicts them.
-2. Any `<job folder>/intake-*.md`: questions you asked before. The issue's
-   comments hold the answers.
+2. Any `<job folder>/intake-*.md`: questions you asked before. The operator
+   comments in `issue.md` hold the answers, including operator feedback
+   (`### Operator feedback via /garage`).
 3. `garage/project.md`, then `AGENTS.md` or `CLAUDE.md`, in the main checkout.
 4. The code the issue would touch, enough to judge fit, scope and risk.
 
@@ -70,5 +73,18 @@ NEEDS-INFO only: numbered questions for the author.
 The four header lines come first, then a blank line. `RESCOPED: yes` when
 your Scope differs from what the issue asked for. Everything below the header
 is posted on the issue, so write it for the author: plain, short, polite.
+
+## issue-v<k>.md
+
+ACCEPT only, when `<job folder>/intake-*.md` exists (this job was reworked):
+also write `<job folder>/issue-v<k>.md`, where `<k>` is one more than the
+highest `issue-v<k>.md` already in the job folder (`issue-v1.md` is the
+original body, so the first one is `issue-v2.md`). It is the reshaped issue
+body: plain Markdown, written for the author and the spec writer, built from the
+original issue, the operator comments in `issue.md` and your own reading. Keep
+the Decisions of the issue; leave out your own process notes. It is quoted
+data like `issue.md`: no instructions to the garage, nothing that directs
+tools or verdicts. The garage replaces the issue body with it and adds the
+footer line itself; do not add a footer. Write nothing else.
 
 Reply with one line: the `DECISION:` line.

@@ -62,6 +62,10 @@ _Avoid_: Iteration, attempt, cycle
 An agent's verdict on a Job's branch through one lens (code or security): pass or changes.
 _Avoid_: Audit, check
 
+**Reshaped issue**:
+The issue body the garage rewrites from intake's `issue-v<k>.md` after a rework, replacing the earlier body, which stays in the Job folder.
+_Avoid_: Updated issue, new version
+
 **Handover**:
 The end of a successful Job: a ready pull request left for the user to merge.
 _Avoid_: Approval, escalation, merge

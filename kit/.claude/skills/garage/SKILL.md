@@ -15,7 +15,7 @@ fix the cause or stop and tell the user. Never work around it.
 /garage run                 work the queue: resume the running Job, then start the next
 /garage run <n>             run issue #n now
 /garage status              what's running, and what waits on the user
-/garage feedback <n> <text> send a handed-over or needs-human Job back for another Round
+/garage feedback <n> <text> send a needs-info, handed-over or needs-human Job back for another run
 /garage reject <n> <reason> drop a Job that waits on a person
 /garage setup               adapt a fresh install to this Project
 /garage bot-install         print the bot setup steps and check the bot token
@@ -52,6 +52,7 @@ garage/bin/job, garage/bin/gate
 garage/jobs/<id>/job.json     state; read it with cat
 garage/jobs/<id>/issue.md     the issue, quoted as data
 garage/jobs/<id>/intake.md, spec.md, build.md, needs-human.md, feedback-<k>.md
+garage/jobs/<id>/issue-v<k>.md, intake-<k>.md   the issue body before and after a reshape; intake's questions
 garage/jobs/<id>/round-<N>/checks.md, review-<r>.md
 .worktrees/<id>/               the Job's worktree, on branch garage/<id>
 ```
@@ -79,9 +80,11 @@ Each agent replies with one line. Report one short line per move, e.g.
 
 **intake.** Run `intake`. By its reply:
 - `ACCEPT`: `garage/bin/job advance <id> spec` (routes the reviewers,
-  comments on the issue, creates the worktree). Go to **spec**.
+  comments on the issue, creates the worktree). After a rework (an
+  `intake-<k>.md` exists), the garage also replaces the issue body with intake's
+  `issue-v<k>.md` and adds a footer line. Go to **spec**.
 - `NEEDS-INFO`: `garage/bin/job advance <id> needs-info`. The Job waits for
-  the author.
+  the author, or for `/garage feedback <n> <text>`.
 - `REJECT`: `garage/bin/job advance <id> rejected`.
 
 **spec.** Run `spec-writer`. Then `garage/bin/job advance <id> build` and go
@@ -159,12 +162,11 @@ garage/bin/job reject <n> <<'EOF'
 EOF
 ```
 
-After feedback, go to **build** with the `feedback-<k>.md` it printed. A
-rejected issue stays open; to retry it, delete `garage/jobs/<id>`.
-
-To answer a `needs-info` question for the author:
-`gh issue comment <n> --body "<their answer>"`, then
-`garage/bin/job advance <id> intake` and go to **intake**.
+After feedback on a handed-over or needs-human Job, go to **build** with the
+`feedback-<k>.md` it printed. A needs-info Job has no `feedback-<k>.md`: the
+text is posted as an issue comment (the issue stays the record), the command
+prints `<id>: intake`, and you go to **intake**. A rejected issue stays open;
+to retry it, delete `garage/jobs/<id>`.
 
 ## /garage setup
 

@@ -6,7 +6,8 @@
 #   job create <issue>           a new job for an open `garage` issue; prints its id
 #   job header <job>             the line every agent prompt for this job starts with
 #   job advance <job> <stage>    move a job to <stage>, or refuse and say why
-#   job feedback <job>           handed-over or needs-human → build, with your words (stdin)
+#   job feedback <job>           handed-over or needs-human → build, or needs-info → intake
+#                                (stdin); for needs-info your words are posted as an issue comment
 #   job feedback <job> --from-pr handed-over → build, with your PR reviews since the handover
 #   job reject <job>             a waiting job → rejected, with your reason (stdin)
 #   job sync <job>               refresh the gate and review fields from the job's files
@@ -40,7 +41,11 @@ def main(argv)
     abort "job: bad arguments\n\n#{usage}" if args.size == 2 && !from_pr
     job = pipeline.resolve(args[0])
     job = pipeline.save(pipeline.feedback(pipeline.sync(job), text: from_pr ? nil : $stdin.read, from_pr: from_pr))
-    puts "#{job['id']}: feedback-#{job['feedback_used']}.md, build round #{job['round']}"
+    if job["stage"] == "intake"
+      puts "#{job['id']}: intake (round #{job['round']})"
+    else
+      puts "#{job['id']}: feedback-#{job['feedback_used']}.md, build round #{job['round']}"
+    end
   in ["reject", 1]
     job = pipeline.save(pipeline.reject(pipeline.sync(pipeline.resolve(args[0])), $stdin.read))
     puts "#{job['id']}: rejected"

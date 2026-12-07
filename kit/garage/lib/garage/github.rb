@@ -24,6 +24,10 @@ module Garage
       gh(kind, "comment", number.to_s, "--body", body)
     end
 
+    def edit_body(number, body)
+      gh("issue", "edit", number.to_s, "--body", body)
+    end
+
     def edit_labels(kind, number, add: [], remove: [])
       args = [kind, "edit", number.to_s]
       args += ["--add-label", add.join(",")] unless add.empty?

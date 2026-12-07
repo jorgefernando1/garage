@@ -7,6 +7,8 @@ require_relative "shell"
 
 module Garage
   MARKER = "<!-- garage -->".freeze
+  # Starts the bot-posted comment that carries the user's words to a needs-info job.
+  FEEDBACK_MARKER = "<!-- garage-feedback -->".freeze
 
   TRANSITIONS = {
     "intake" => %w[needs-info rejected spec],
@@ -99,6 +101,7 @@ module Garage
         "feedback_used" => 0,
         "started" => now, "ended" => nil, "handed_over_at" => nil
       }
+      File.write(path(job, "issue-v1.md"), issue["body"].to_s)
       write_issue_md(job, issue)
       save(job)
     end
@@ -154,13 +157,23 @@ module Garage
     # The user's words, as the next Round's input. `text` comes from
     # /garage feedback; with `from_pr`, from the user's PR reviews since the handover.
     def feedback(job, text: nil, from_pr: false)
-      raise Refused, "#{job['id']} is #{job['stage']}, not handed-over or needs-human" unless %w[handed-over needs-human].include?(job["stage"])
+      raise Refused, "#{job['id']} is #{job['stage']}, not handed-over, needs-human or needs-info" unless %w[handed-over needs-human needs-info].include?(job["stage"])
+      raise Refused, "--from-pr works only for handed-over, not #{job['stage']}" if from_pr && job["stage"] != "handed-over"
+      return steer_needs_info(job, text) if job["stage"] == "needs-info"
       text = pr_feedback(job) if from_pr
       raise Refused, from_pr ? "no review from @#{github.operator} on PR ##{job['pr']} since the handover" : "no feedback given" if text.to_s.strip.empty?
       k = Dir.glob(File.join(job_dir(job["id"]), "feedback-*.md")).size + 1
       File.write(File.join(job_dir(job["id"]), "feedback-#{k}.md"),
                  "# Feedback #{k}\n\nFrom @#{github.operator} after the job was #{job['stage']}.\n\n#{text.strip}\n")
       advance(job, "build")
+    end
+
+    # needs-info → intake: the text becomes an issue comment, which the rerun reads.
+    def steer_needs_info(job, text)
+      raise Refused, "no feedback given" if text.to_s.strip.empty?
+      require_slot(job["id"])
+      github.comment("issue", job["issue"], "#{FEEDBACK_MARKER}\n#{text.strip}")
+      advance(job, "intake")
     end
 
     def reject(job, reason)
@@ -263,6 +276,7 @@ module Garage
       title = "### Garage intake: #{decision}"
       if stage == "spec"
         route(job)
+        reshape_issue(job) if Dir.glob(path(job, "intake-*.md")).any?
         title += " (risk #{job['intake']['risk']}, reviewers: #{job['reviewers'].keys.join(', ')})"
       end
       comment("issue", job["issue"], "#{title}\n\n#{Files.body(path(job, 'intake.md'))}")
@@ -276,6 +290,14 @@ module Garage
       end
     end
 
+    # After a rework, the issue body becomes intake's latest issue-v<k>.md.
+    def reshape_issue(job)
+      latest = Dir.children(job_dir(job["id"])).filter_map { |n| n[/\Aissue-v(\d+)\.md\z/, 1]&.to_i }.max
+      raise Refused, "#{job['id']}: intake reworked the issue but wrote no issue-v2.md or later" if latest.to_i < 2
+      text = File.read(path(job, "issue-v#{latest}.md")).rstrip
+      github.edit_body(job["issue"], "#{text}\n\nEarlier versions of this issue are in garage/jobs/#{job['id']}/.")
+    end
+
     def route(job)
       risk = job["intake"]["risk"]
       raise Refused, "intake.md RISK #{risk.inspect} isn't one of #{RISKS.join(', ')}" unless RISKS.include?(risk)
@@ -287,10 +309,12 @@ module Garage
 
     def leave_needs_info(job, _stage)
       require_slot(job["id"])
+      issue = github.issue(job["issue"])
+      File.write(path(job, "issue-v1.md"), issue["body"].to_s) unless File.exist?(path(job, "issue-v1.md"))
       k = Dir.glob(path(job, "intake-*.md")).size + 1
       File.rename(path(job, "intake.md"), path(job, "intake-#{k}.md"))
       job["intake"] = nil
-      write_issue_md(job, github.issue(job["issue"]))
+      write_issue_md(job, issue)
       github.edit_labels("issue", job["issue"], remove: [labels["needs_info"]])
     end
 
@@ -457,13 +481,19 @@ module Garage
       ]
       comments = issue["comments"].select do |c|
         login = c["author"]["login"].downcase
-        trusted.include?(login) || (c["body"].start_with?(MARKER) && login == bot)
+        trusted.include?(login) || (login == bot && (c["body"].start_with?(MARKER) || c["body"].start_with?(FEEDBACK_MARKER)))
       end
       unless comments.empty?
         lines += ["", "## Comments"]
         comments.each do |c|
-          who = c["body"].start_with?(MARKER) ? "garage" : "@#{c['author']['login']}"
-          lines += ["", "### #{who}, #{c['createdAt']}", "", Files.quote(c["body"].delete_prefix(MARKER))]
+          if c["body"].start_with?(FEEDBACK_MARKER) && c["author"]["login"].downcase == bot
+            who = "Operator feedback via /garage"
+            text = c["body"].delete_prefix(FEEDBACK_MARKER)
+          else
+            who = c["body"].start_with?(MARKER) ? "garage" : "@#{c['author']['login']}"
+            text = c["body"].delete_prefix(MARKER)
+          end
+          lines += ["", "### #{who}, #{c['createdAt']}", "", Files.quote(text)]
         end
       end
       File.write(path(job, "issue.md"), lines.join("\n") + "\n")

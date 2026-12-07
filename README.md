@@ -39,7 +39,7 @@ Push the install to the default branch before the first run: Jobs branch from
 /garage run <n>             build issue #n now
 /garage status              what runs, what waits on you
 /garage bot-install         set up the optional Bot and check its token
-/garage feedback <n> <text> send a Job back for another Round
+/garage feedback <n> <text> send a needs-info, handed-over or needs-human Job back for another run
 /garage reject <n> <reason> drop a Job that waits on a person
 ```
 
