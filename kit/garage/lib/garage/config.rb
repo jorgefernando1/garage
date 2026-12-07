@@ -11,6 +11,7 @@ module Garage
       "labels" => {
         "queue" => "garage",
         "idea" => "idea",
+        "rough_idea" => "garage:rough-idea",
         "needs_info" => "garage:needs-info",
         "needs_human" => "garage:needs-human",
         "review_me" => "garage:review-me"
@@ -45,6 +46,7 @@ module Garage
     LABEL_STYLES = {
       "queue" => ["5319E7", "Build this with the garage"],
       "idea" => ["C5DEF5", "Shaped in an idea session, not queued yet"],
+      "rough_idea" => ["BFD4F2", "Captured quickly, not shaped yet"],
       "needs_info" => ["FBCA04", "The garage asked the author a question"],
       "needs_human" => ["D93F0B", "The garage is stuck and needs a decision"],
       "review_me" => ["0E8A16", "The garage handed over a PR for review"]

@@ -1,6 +1,6 @@
 ---
 name: garage
-description: Run the software garage on GitHub issues labeled `garage`. Use when the user types /garage run, /garage run <n>, /garage status, /garage setup, /garage bot-install, /garage feedback <n> <text>, /garage reject <n> <reason>, or /garage followed by a question about its jobs.
+description: "Run the software garage on GitHub issues labeled `garage`. Use when the user types /garage run, /garage run <n>, /garage status, /garage setup, /garage bot-install, /garage idea <rough idea>, /garage idea #<n>, /garage feedback <n> <text>, /garage reject <n> <reason>, or /garage followed by a question about its jobs."
 ---
 
 # Garage
@@ -19,6 +19,8 @@ fix the cause or stop and tell the user. Never work around it.
 /garage reject <n> <reason> drop a Job that waits on a person
 /garage setup               adapt a fresh install to this Project
 /garage bot-install         print the bot setup steps and check the bot token
+/garage idea <rough idea>   shape an idea into an issue, now or later
+/garage idea #<n>           shape issue #n further and rewrite its body
 /garage <question>          answer from the Job files
 ```
 
@@ -186,7 +188,7 @@ things up; ask the user only what the repo can't tell you.
    ```markdown
    ## Garage
 
-   `/idea` shapes an idea into a GitHub issue. `/garage run` builds open issues
+   `/garage idea` shapes an idea into a GitHub issue. `/garage run` builds open issues
    labeled `garage`, one at a time: intake → spec → build → gate → review →
    a PR handed over for a human to merge. State is in `garage/jobs/`
    (gitignored), written only by `garage/bin/job`. Each job works in its own
@@ -233,6 +235,11 @@ the reason it stopped.
    check that `operators` is a list containing the human's login. If `operators`
    is missing or does not list the human, say so and tell them to add the
    human's login to `operators`.
+
+## /garage idea
+
+For `/garage idea <rough idea>` or `/garage idea #<n>`, read
+`.claude/skills/garage/rough-idea.md` and follow it. Read it for those commands only.
 
 ## Guardrails
 

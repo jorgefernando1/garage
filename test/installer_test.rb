@@ -33,7 +33,8 @@ class InstallerTest < Minitest::Test
   def test_install_copies_kit_and_project_files
     installer.install
     assert exist?(".claude/skills/garage/SKILL.md")
-    assert exist?(".claude/skills/idea/SKILL.md")
+    assert exist?(".claude/skills/garage/rough-idea.md")
+    refute exist?(".claude/skills/idea")
     assert exist?(".claude/agents/builder.md")
     assert File.executable?(File.join(@project, "garage/bin/job"))
     assert File.executable?(File.join(@project, "garage/checks.sh"))
@@ -42,7 +43,7 @@ class InstallerTest < Minitest::Test
     assert_equal "/node_modules/\n/garage/jobs/\n/.worktrees/\n", read(".gitignore")
     assert_includes JSON.parse(read("garage/.kit-version"))["files"], "garage/bin/job"
     labels = @gh_calls.select { |a| a[0] == "label" }.map { |a| a[2] }
-    assert_equal %w[garage idea garage:needs-info garage:needs-human garage:review-me], labels
+    assert_equal %w[garage idea garage:rough-idea garage:needs-info garage:needs-human garage:review-me], labels
   end
 
   def test_install_refuses_to_overwrite
