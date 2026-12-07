@@ -47,14 +47,14 @@ end
 class AsBotTest < Minitest::Test
   AS_BOT = File.expand_path("../kit/garage/bin/as-bot", __dir__)
 
-  def run_as_bot(config, *args, token_file: "/nonexistent/token")
+  def run_as_bot(config, *args, token_file: "/nonexistent/token", env: { "GARAGE_BOT_EMAIL" => "bot@example.test" })
     require "tmpdir"
     require "open3"
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "garage/bin"))
       FileUtils.cp(AS_BOT, File.join(dir, "garage/bin/as-bot"))
       File.write(File.join(dir, "garage/config.json"), config)
-      Open3.capture3({ "GARAGE_BOT_TOKEN_FILE" => token_file }, File.join(dir, "garage/bin/as-bot"), *args)
+      Open3.capture3({ "GARAGE_BOT_TOKEN_FILE" => token_file }.merge(env), File.join(dir, "garage/bin/as-bot"), *args)
     end
   end
 
@@ -81,6 +81,21 @@ class AsBotTest < Minitest::Test
     _out, err, status = run_as_bot("{}", "--force", "echo", "hi")
     refute status.success?
     assert_includes err, "no token"
+  end
+
+  def test_no_email_is_baked_into_the_script
+    refute_match(/\d+\+[\w-]+@users\.noreply/, File.read(AS_BOT))
+  end
+
+  def test_fails_when_the_email_cannot_be_looked_up
+    Dir.mktmpdir do |dir|
+      token = File.join(dir, "token")
+      File.write(token, "t\n")
+      _out, err, status = run_as_bot('{"bot": "garage-bot"}', "echo", "hi", token_file: token,
+                                     env: { "GARAGE_BOT_EMAIL" => "", "PATH" => "/nonexistent:/usr/bin:/bin" })
+      refute status.success?
+      assert_includes err, "GARAGE_BOT_EMAIL"
+    end
   end
 
   def test_passes_the_bot_token_to_the_command

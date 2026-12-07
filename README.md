@@ -94,7 +94,7 @@ comments are yours. To have it act as a separate GitHub account instead:
 
 Every `gh` call and the builder's `git commit` and `git push` then go through
 `garage/bin/as-bot`, which uses the token and authors commits as the bot
-(`GARAGE_BOT_NAME` and `GARAGE_BOT_EMAIL` override the identity). The token stays
+(the commit email is looked up from the token; `GARAGE_BOT_NAME` and `GARAGE_BOT_EMAIL` override the identity). The token stays
 per machine and outside the repo. The Bot is all or nothing: once `bot` is set,
 a missing or broken token stops the garage with an error and it never falls back
 to your account. Unset `bot` to go back to acting as yourself.
