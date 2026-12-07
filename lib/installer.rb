@@ -16,10 +16,12 @@ module Kit
     attr_reader :log
 
     # `gh` is a callable taking gh arguments and returning stdout; tests fake it.
-    def initialize(kit_root:, project:, gh: nil)
+    # `overrides` are config values written at install instead of the defaults.
+    def initialize(kit_root:, project:, gh: nil, overrides: {})
       @kit = File.expand_path(kit_root)
       @project = File.expand_path(project)
       @gh = gh || ->(*args) { Garage::Shell.run("gh", *args, cwd: @project).out }
+      @overrides = overrides
       @log = []
     end
 
@@ -33,6 +35,7 @@ module Kit
       project_files.each { |f| copy(File.join(@kit, "project", f), f) }
       config = JSON.parse(JSON.generate(Garage::Config::DEFAULTS))
       config["base_branch"] = repo.dig("defaultBranchRef", "name")
+      config = Garage::Config.deep_merge(config, @overrides)
       write_config(config)
       say "  + garage/config.json (base_branch #{config['base_branch']})"
       gitignore
