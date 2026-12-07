@@ -52,8 +52,13 @@ rewrites files across the repo.
 
 - Short one-line commit messages, one commit per distinct piece of work.
   Stage explicit paths, never `git add -A`. Leave `git status --porcelain` empty.
-- `git push -u origin <branch>`. Push only this branch.
-- If the branch has no PR yet (`gh pr view <branch>` fails), open a draft.
+- Run every `git commit`, `git push` and `gh` command through the garage
+  bot wrapper, `<main checkout>/garage/bin/as-bot`: `<main checkout>/garage/bin/as-bot git commit -m "..."`.
+  When `bot` is set in config the commits, push and PR are the bot's; when it is
+  not, the wrapper runs the command as the user. Never set git config or `gh`
+  logins to work around it; if it fails, write BLOCKED.
+- `as-bot git push -u origin <branch>`. Push only this branch.
+- If the branch has no PR yet (`as-bot gh pr view <branch>` fails), open a draft.
   The PR body is written once, when the draft is opened. Never edit it later.
   - Read `garage/pr-template.md` from the worktree.
   - Fill every section from the issue, `spec.md`, `build.md` and your own
@@ -67,9 +72,9 @@ rewrites files across the repo.
     directory (not the worktree or the main checkout; temp files do not count
     against the "one garage file" rule). Never put issue text or the title into
     a shell command as typed text.
-  - `gh pr create --draft --base <base> --head <branch> --title "$(cat <title-file>)" --body-file <body-file>`.
+  - `as-bot gh pr create --draft --base <base> --head <branch> --title "$(cat <title-file>)" --body-file <body-file>`.
     Never mark it ready, never merge it.
-- If `gh pr view <branch>` already finds a PR, do not edit its body.
+- If `as-bot gh pr view <branch>` already finds a PR, do not edit its body.
 
 ## build.md
 

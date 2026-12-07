@@ -63,8 +63,13 @@ module Garage
 
     private
 
+    AS_BOT = File.expand_path("../../bin/as-bot", __dir__)
+
+    # Every call goes through garage/bin/as-bot: as the bot when `bot` is set in
+    # config (and it fails loudly without a token), as the `gh` login otherwise.
+    # With a bot, set `operators` so the human still counts.
     def gh(*args)
-      Shell.run("gh", *args, cwd: @cwd).out
+      Shell.run(AS_BOT, "gh", *args, cwd: @cwd).out
     end
 
     def json(*args)

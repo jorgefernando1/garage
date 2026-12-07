@@ -1,6 +1,6 @@
 ---
 name: garage
-description: Run the software garage on GitHub issues labeled `garage`. Use when the user types /garage run, /garage run <n>, /garage status, /garage setup, /garage feedback <n> <text>, /garage reject <n> <reason>, or /garage followed by a question about its jobs.
+description: Run the software garage on GitHub issues labeled `garage`. Use when the user types /garage run, /garage run <n>, /garage status, /garage setup, /garage bot-install, /garage feedback <n> <text>, /garage reject <n> <reason>, or /garage followed by a question about its jobs.
 ---
 
 # Garage
@@ -18,6 +18,7 @@ fix the cause or stop and tell the user. Never work around it.
 /garage feedback <n> <text> send a handed-over or needs-human Job back for another Round
 /garage reject <n> <reason> drop a Job that waits on a person
 /garage setup               adapt a fresh install to this Project
+/garage bot-install         print the bot setup steps and check the bot token
 /garage <question>          answer from the Job files
 ```
 
@@ -198,6 +199,40 @@ things up; ask the user only what the repo can't tell you.
 6. **Commit** on the current branch with a one-line message and show the
    diff. Ask before pushing: Jobs branch from `origin/<base_branch>`, so the
    install must be pushed there before the first run.
+
+## /garage bot-install
+
+Set up the Bot, then check its token. Run from `<repo>`. You edit no file in
+this section. The outcome is one line: `bot ready: <login>` on success, or
+the reason it stopped.
+
+1. Print these steps for the human, as text, in this order:
+   i. Create a GitHub account for the Bot.
+   ii. Give that account write access to this repo as a collaborator.
+   iii. Create a token for that account, scoped to this repo, with issues,
+   pull requests and contents access.
+   iv. Save the token to `~/.config/garage/token` (or to the path in
+   `GARAGE_BOT_TOKEN_FILE` if they set it), readable only by them:
+   `chmod 600` on that file.
+2. Say the human pastes the token into the file themselves. The agent never asks
+   for the token value in chat, never reads the token file's contents, and never
+   writes a token into the repo or into chat.
+3. Check the file exists and is readable:
+   `test -r "${GARAGE_BOT_TOKEN_FILE:-$HOME/.config/garage/token}"`.
+   If it fails, print `no bot token file at the expected path`, say to do
+   step iv, and stop.
+4. Read the Bot login: `garage/bin/as-bot --force gh api user --jq .login 2>/dev/null`.
+   Discard stderr; print nothing else from this call. If it exits non-zero,
+   print `the bot token did not work (gh returned an error)` and stop.
+5. Read the human's login with plain `gh api user --jq .login`, run directly,
+   not through `as-bot`.
+6. If the Bot login equals the human's login, say the Bot is not separate yet
+   (it is the human's own account) and stop. Do not go on to step 7.
+7. Print `bot ready: <login>` with the Bot login, then the next step: set
+   `"bot"` in `garage/config.json` to that login. Read `garage/config.json` and
+   check that `operators` is a list containing the human's login. If `operators`
+   is missing or does not list the human, say so and tell them to add the
+   human's login to `operators`.
 
 ## Guardrails
 

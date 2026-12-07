@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run one command as the garage bot instead of the human: `as-bot gh ...`,
+# `as-bot git push ...`, `as-bot git commit ...`.
+#
+# - gh uses the bot's token (GH_TOKEN beats whatever account gh is logged in as).
+# - git commits are authored as the bot.
+# - git talks HTTPS with that same token for this one command, even when the
+#   remote is SSH, so pushes don't go out with the human's SSH key.
+#
+# The Bot is optional. If `bot` is not set in garage/config.json, the command
+# runs as-is, as the human. If `bot` is set, a missing token is an error: the
+# garage never silently falls back to the human's account. `--force` skips the
+# config check (used by /garage bot-install to test a token before `bot` is set).
+#
+# The token lives outside the repo, in ~/.config/garage/token (override with
+# GARAGE_BOT_TOKEN_FILE). Nothing here is persisted: the human's own shell and
+# git config are untouched.
+set -euo pipefail
+
+force=0
+if [ "${1:-}" = "--force" ]; then force=1; shift; fi
+
+if [ "$force" = 0 ]; then
+  config="$(dirname "$0")/../config.json"
+  bot="$(ruby -rjson -e 'c = JSON.parse(File.read(ARGV[0])) rescue {}; print c["bot"].to_s' "$config")"
+  [ -n "$bot" ] || exec "$@"
+fi
+
+token_file="${GARAGE_BOT_TOKEN_FILE:-$HOME/.config/garage/token}"
+if [ ! -r "$token_file" ]; then
+  echo "as-bot: bot is set in garage/config.json but there is no token at $token_file (run /garage bot-install)" >&2
+  exit 1
+fi
+GH_TOKEN="$(tr -d '[:space:]' < "$token_file")"
+export GH_TOKEN
+
+name="${GARAGE_BOT_NAME:-Garage bot}"
+email="${GARAGE_BOT_EMAIL:-66016618+garage-bot@users.noreply.github.com}"
+export GIT_AUTHOR_NAME="$name" GIT_COMMITTER_NAME="$name"
+export GIT_AUTHOR_EMAIL="$email" GIT_COMMITTER_EMAIL="$email"
+
+# Per-command git config: SSH remote -> HTTPS, authenticated by `gh` (GH_TOKEN).
+export GIT_CONFIG_COUNT=3
+export GIT_CONFIG_KEY_0="url.https://github.com/.insteadOf" GIT_CONFIG_VALUE_0="git@github.com:"
+export GIT_CONFIG_KEY_1="credential.https://github.com.helper" GIT_CONFIG_VALUE_1=""
+export GIT_CONFIG_KEY_2="credential.https://github.com.helper" GIT_CONFIG_VALUE_2="!gh auth git-credential"
+
+exec "$@"
