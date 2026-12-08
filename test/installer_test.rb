@@ -46,6 +46,18 @@ class InstallerTest < Minitest::Test
     assert_equal %w[garage idea garage:rough-idea garage:needs-info garage:needs-human garage:review-me], labels
   end
 
+  def test_install_writes_config_overrides_and_creates_those_labels
+    Kit::Installer.new(kit_root: KIT, project: @project, gh: gh,
+                       overrides: { "base_branch" => "dev-1", "labels" => { "queue" => "dev-1:garage" } }).install
+    config = JSON.parse(read("garage/config.json"))
+    assert_equal "dev-1", config["base_branch"]
+    assert_equal "dev-1:garage", config.dig("labels", "queue")
+    assert_equal "garage:review-me", config.dig("labels", "review_me")
+    created = @gh_calls.select { |a| a[0] == "label" }.map { |a| a[2] }
+    assert_includes created, "dev-1:garage"
+    refute_includes created, "garage"
+  end
+
   def test_install_refuses_to_overwrite
     FileUtils.mkdir_p(File.join(@project, "garage"))
     File.write(File.join(@project, "garage/checks.sh"), "mine")
