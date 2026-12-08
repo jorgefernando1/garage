@@ -136,6 +136,8 @@ kit/        Kit-owned files, copied into each Project at the same paths
 project/    Project-owned starter files, written once at install
 lib/        the installer and the dummy-Project tooling (dev.rb)
 dummy/      fixture for bin/dev: a tiny app, its checks, and the scenarios
+dev.json    dev settings (dev.local.json overrides them per machine)
+.claude/, garage/   this repo's own installed copy of the Kit (bin/install --update .)
 docs/adr/   decisions worth keeping
 bin/        install, test, dev
 test/       Minitest; bin/test runs it
@@ -149,79 +151,104 @@ bin/test
 
 The tests drive the real scripts against temporary git repos with a fake GitHub.
 
-### Try the skills and agents in a dummy Project
+### The garage develops itself
+
+This repo is its own Project: `.claude/` and `garage/` at the root are an
+installed copy of `kit/`. To change the garage, file an idea and let it run:
+
+```
+/garage idea add a gate-fail scenario     # in Claude Code, here: shapes it into an issue
+/garage run <n>                           # a Job: branch, worktree, build, review, PR
+```
+
+`garage/project.md` tells the builder the rest: write the test first for Ruby
+changes, run `bin/install --update .` after touching `kit/` (a test fails
+otherwise), and for skill, agent or template changes run `bin/dev verify`, then
+put its evidence in the PR. You review and merge.
+
+```mermaid
+flowchart TD
+    A["/garage idea, then /garage run n (in this repo)"] --> B["Job: branch + worktree + draft PR"]
+    B --> C["builder edits kit/, bin/test"]
+    C --> D{"prompt change?"}
+    D -->|"no"| H
+    D -->|"yes"| E["bin/dev verify"]
+    E --> F["installation of this branch in the dummy repo on GitHub"]
+    F --> G["each scenario: file issue, claude -p '/garage run n', check the Job's final stage"]
+    G -->|"a scenario fails"| C
+    G -->|"all pass"| H["PR body carries tmp/verify/NAME.md as evidence; dummy issues, PRs, labels, branches cleaned"]
+    H --> I["you review and merge"]
+```
+
+### The dummy Project
 
 `bin/test` covers the Ruby scripts. The skills and agents
 (`kit/.claude/skills/garage/SKILL.md`, `kit/.claude/agents/*.md`) only run in a
 real Claude Code session inside an installed Project, so `bin/dev` builds a
-throwaway one for you. All edits happen in this repo: the installation is a
-build output, never edited and never copied back.
+throwaway one on GitHub. The installation is a build output of this repo: never
+edited, never copied back.
 
-```mermaid
-flowchart TD
-    kit["this repo: kit/ + dummy/ fixture"] -->|"bin/dev"| inst["installation: dummy repo, branch NAME,<br/>worktree under installations/NAME"]
-    inst -->|"bin/dev scenario happy-path"| issue["issue labeled NAME:garage"]
-    issue -->|"cd installation; claude; /garage run n"| job["Job: intake, spec, build, gate, review, PR"]
-    job -->|"behaves wrong"| edit["edit the Kit here"]
-    edit -->|"bin/dev (refresh)"| inst
-    job -->|"behaves right"| ship["bin/test green, open the PR with the Job ids as evidence"]
-    ship -->|"bin/dev clean NAME"| gone([installation, issues, PRs and branches removed])
+**Settings.** `dev.json` (committed) has the defaults: how the dummy's
+installation is configured (cheap `haiku` models), which scenarios `verify`
+runs, its timeout and the flags for the headless session. `dev.local.json`
+(gitignored, per machine) overrides it and is where you say where the dummy is:
+
+```json
+{ "dummy_remote": "https://github.com/you/garage-dummy", "dummy_path": "../garage-dummy" }
 ```
 
-**How it is laid out.** One dummy repo (default `../garage-dummy`, or
-`$GARAGE_DUMMY`) holds one orphan branch per installation, each checked out as a
-worktree under `<dummy>/installations/<name>`. Each installation is a complete
-Project with the garage at its root, seeded from `dummy/` (a small Calculator
-app, `garage/checks.sh`, `garage/project.md`). Its `base_branch` is its own
-name, so Jobs branch from it and PRs target it, and it gets its own labels
-(`<name>:garage`, `<name>:review-me`, ...), so `/garage run` in one installation
-never sees another's issues. Its git identity is set locally and the fixture
-sets no `bot`, so nothing of yours or a bot's is baked in.
+Both are read from the main checkout, so a Job's worktree sees them too.
+`bin/dev` clones `dummy_remote` into `dummy_path` the first time. Without a
+remote, `bin/dev init` makes a local bare origin: enough to check the install,
+not to run Jobs.
+
+**Layout.** One dummy repo holds one orphan branch per installation, checked
+out as a worktree under `<dummy>/installations/<name>`. Each is a complete
+Project seeded from `dummy/` (a small Calculator app, `garage/checks.sh`,
+`garage/project.md`). Its `base_branch` is its own name, and it gets its own
+labels (`<name>:garage`, `<name>:review-me`, ...), so installations never see
+each other's issues. The name is the current branch. Its git identity is set
+locally and `bot` is unset, so nothing of yours is baked in.
 
 ```mermaid
 flowchart LR
-    subgraph dummy["dummy repo (one, shared)"]
-        main["main: README only"]
-        a["001_power: app + Kit, base_branch = itself"]
-        b["002_modulo: app + Kit, base_branch = itself"]
+    subgraph dummy["dummy repo on GitHub (one, shared)"]
+        main["master: README only"]
+        a["feat-power: app + Kit, base_branch = itself"]
+        b["garage-007-modulo: app + Kit, base_branch = itself"]
     end
-    a --- la["labels 001_power:garage, 001_power:review-me, ..."]
-    b --- lb["labels 002_modulo:garage, 002_modulo:review-me, ..."]
+    a --- la["labels feat-power:garage, feat-power:review-me, ..."]
+    b --- lb["labels garage-007-modulo:garage, ..."]
 ```
 
 **Commands.**
 
 ```bash
-bin/dev init                       # once: create the dummy repo (local bare origin, nothing on GitHub)
-bin/dev init --remote git@github.com:you/garage-dummy.git   # or use a real, empty GitHub repo
-bin/dev                            # create or refresh the installation named after this branch
-bin/dev 001_power                  # same, with an explicit name
-bin/dev scenario happy-path        # file a canned issue in the installation
+bin/dev verify                     # refresh, run the configured scenarios, check, write evidence, clean up
+bin/dev verify happy-path --keep   # one scenario, and keep the installation to look at
+bin/dev                            # create or refresh the installation for this branch
+bin/dev scenario happy-path        # file one canned issue
 bin/dev list                       # the installations
-bin/dev clean 001_power            # remove it (asks first; --yes skips)
+bin/dev clean <name>               # remove one: worktree, branches, issues, PRs, labels (asks; --yes skips)
 ```
 
-`bin/dev` installs the Kit, applies the fixture's `checks.sh` and `project.md`,
-commits and pushes the install (Jobs branch from `origin/<base_branch>`, so it
-must be pushed). Re-running it refreshes the Kit with `--update` in seconds, and
+`verify` pushes the install (Jobs branch from `origin/<base_branch>`), files
+each scenario's issue, and runs `claude -p "/garage run <n>"` in the
+installation. It then reads the Job's final stage and compares it with the
+scenario's `expect:`. It exits non-zero on a mismatch and keeps the
+installation. On a pass it writes `tmp/verify/<name>.md`, a table with the Job
+ids, issue and PR links and each agent's verdict, and cleans up. Refreshing
 refuses if Kit-owned files were edited in the installation, so an edit made in
-the wrong place is never lost. A Job already running keeps its old agents (the
-Kit is copied at install time): run a new Job, or `/garage feedback <n>` after
-the fix. With the default local origin nothing is written to GitHub, and
-`scenario` and `clean` only print what they would do; point `init --remote` at a
-real repo to run Jobs for real.
+the wrong place is never lost.
 
-A typical loop, after changing a prompt in `kit/.claude/agents/builder.md`:
+The headless session runs with `acceptEdits`, plain `Bash` allowed and `/tmp`
+added (the builder's commands are compound and it writes the PR body to `/tmp`).
+That is an unrestricted shell for the length of a Job: it runs in the throwaway
+installation, but `gh` is not scoped to the dummy repo. Narrow `claude_args` in
+`dev.local.json` if you want it tighter, and expect to see Jobs block when you do.
 
-```bash
-bin/dev                            # refresh the installation with the change
-bin/dev scenario happy-path        # prints: Filed https://github.com/you/garage-dummy/issues/7
-cd ../garage-dummy/installations/<name>   # the path bin/dev printed
-claude                             # then: /garage run 7
-```
-
-Always use `/garage run <n>` here: the dummy repo's issues are shared, and the
-number is the sure way to pick yours.
+To run one by hand instead: `bin/dev`, then `bin/dev scenario <name>`, `cd` into
+the installation, `claude`, `/garage run <n>`.
 
 ### Scenarios
 
@@ -233,15 +260,15 @@ agents did in `garage/jobs/<id>/` (intake, spec, build, checks, review). The
 scenario is the test for a prompt change: there is no unit test for it, so link
 the issues, PRs and Job ids in your PR as evidence.
 
-| Scenario | Exercises | Expected result |
-|---|---|---|
-| `happy-path` | intake, spec, build, gate, review, handover | a ready PR labeled `<name>:review-me` |
-| `needs-info` | an ambiguous issue | Job waits in needs-info; `/garage feedback <n> <text>` reshapes the issue and it goes back to intake |
-| `reject` | an out-of-scope issue | intake rejects it, with the reason on the issue |
-| `review-changes` | a PR review sends the Job back | run it to a handed-over PR, submit a PR review asking for a change, run `/garage run <n>` again |
+| Scenario | Exercises | Expected result | `bin/dev verify` |
+|---|---|---|---|
+| `happy-path` | intake, spec, build, gate, review, handover | a ready PR labeled `<name>:review-me` | `expect: handed-over` |
+| `needs-info` | an ambiguous issue | Job waits in needs-info; `/garage feedback <n> <text>` reshapes the issue and it goes back to intake | `expect: needs-info`, stops at the first wait |
+| `reject` | an out-of-scope issue | intake rejects it, with the reason on the issue | `expect: rejected` |
+| `review-changes` | a PR review sends the Job back | run it to a handed-over PR, submit a PR review asking for a change, run `/garage run <n>` again | by hand: needs a person mid-way |
 
-To add one, drop a file in `dummy/scenarios/` and add a row to
-`dummy/scenarios/README.md`. A `gate-fail` scenario is not built yet.
+To add one, drop a file in `dummy/scenarios/` with an `expect:` line and add a
+row to `dummy/scenarios/README.md`. A `gate-fail` scenario is not built yet.
 
 ## Not yet
 

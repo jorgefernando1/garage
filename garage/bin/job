@@ -1,0 +1,68 @@
+#!/usr/bin/env ruby
+# The only writer of garage/jobs/<job>/job.json.
+#
+# Usage:
+#   job queue                    what /garage run should do with each labeled issue
+#   job create <issue>           a new job for an open `garage` issue; prints its id
+#   job header <job>             the line every agent prompt for this job starts with
+#   job advance <job> <stage>    move a job to <stage>, or refuse and say why
+#   job feedback <job>           handed-over or needs-human → build, or needs-info → intake
+#                                (stdin); for needs-info your words are posted as an issue comment
+#   job feedback <job> --from-pr handed-over → build, with your PR reviews since the handover
+#   job reject <job>             a waiting job → rejected, with your reason (stdin)
+#   job sync <job>               refresh the gate and review fields from the job's files
+#   job summary [<job>...]       a table of jobs: issue, stage, round, PR, time
+#
+# <job> is a job id (004-dark-mode) or an issue number (12).
+
+require_relative "../lib/garage"
+
+ROOT = File.expand_path("../..", __dir__)
+
+def usage
+  File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join
+end
+
+def main(argv)
+  pipeline = Garage::Pipeline.new(root: ROOT, github: Garage::GitHub.new(ROOT))
+  cmd, *args = argv
+  case [cmd, args.size]
+  in ["queue", 0]
+    puts Garage::Queue.new(pipeline).rows
+  in ["create", 1] if args[0].match?(/\A\d+\z/)
+    puts pipeline.create(args[0].to_i)["id"]
+  in ["header", 1]
+    puts pipeline.prompt_header(pipeline.resolve(args[0]))
+  in ["advance", 2]
+    job = pipeline.save(pipeline.sync(pipeline.advance(pipeline.sync(pipeline.resolve(args[0])), args[1])))
+    puts "#{job['id']}: #{job['stage']} (round #{job['round']})"
+  in ["feedback", 1 | 2]
+    from_pr = args[1] == "--from-pr"
+    abort "job: bad arguments\n\n#{usage}" if args.size == 2 && !from_pr
+    job = pipeline.resolve(args[0])
+    job = pipeline.save(pipeline.feedback(pipeline.sync(job), text: from_pr ? nil : $stdin.read, from_pr: from_pr))
+    if job["stage"] == "intake"
+      puts "#{job['id']}: intake (round #{job['round']})"
+    else
+      puts "#{job['id']}: feedback-#{job['feedback_used']}.md, build round #{job['round']}"
+    end
+  in ["reject", 1]
+    job = pipeline.save(pipeline.reject(pipeline.sync(pipeline.resolve(args[0])), $stdin.read))
+    puts "#{job['id']}: rejected"
+  in ["sync", 1]
+    job = pipeline.save(pipeline.sync(pipeline.resolve(args[0])))
+    reviews = job["reviews"].map { |k, v| "#{k}:#{v}" }.join(" ")
+    puts "#{job['id']}: #{job['stage']} round #{job['round']} gate #{job['gate'] || '-'} #{reviews}".rstrip
+  in ["summary", _]
+    jobs = args.empty? ? pipeline.all_jobs : args.map { |a| pipeline.resolve(a) }
+    puts Garage::Queue.new(pipeline).summary(jobs.map { |j| pipeline.sync(j) })
+  in [nil | "-h" | "--help", _]
+    puts usage
+  else
+    abort "job: bad arguments: #{argv.join(' ')}\n\n#{usage}"
+  end
+rescue Garage::Refused => e
+  abort "job: #{e.message}"
+end
+
+main(ARGV)

@@ -1,0 +1,27 @@
+{
+  "commit": "a22b2f4e1cf067446bae00c798a39893bc54e639899e1fa517e9fadb31a8a364",
+  "dirty": false,
+  "files": [
+    ".claude/agents/builder.md",
+    ".claude/agents/intake.md",
+    ".claude/agents/reviewer-code.md",
+    ".claude/agents/reviewer-security.md",
+    ".claude/agents/spec-writer.md",
+    ".claude/skills/garage/SKILL.md",
+    ".claude/skills/garage/rough-idea.md",
+    "garage/bin/as-bot",
+    "garage/bin/gate",
+    "garage/bin/job",
+    "garage/dashboard.html",
+    "garage/lib/garage.rb",
+    "garage/lib/garage/config.rb",
+    "garage/lib/garage/files.rb",
+    "garage/lib/garage/gate.rb",
+    "garage/lib/garage/github.rb",
+    "garage/lib/garage/pipeline.rb",
+    "garage/lib/garage/queue.rb",
+    "garage/lib/garage/shell.rb",
+    "garage/pr-template.md",
+    "garage/vendor/simple.css"
+  ]
+}

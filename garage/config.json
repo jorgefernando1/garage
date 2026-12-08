@@ -1,0 +1,41 @@
+{
+  "base_branch": "main",
+  "max_rounds": 3,
+  "labels": {
+    "queue": "garage",
+    "idea": "idea",
+    "rough_idea": "garage:rough-idea",
+    "needs_info": "garage:needs-info",
+    "needs_human": "garage:needs-human",
+    "review_me": "garage:review-me"
+  },
+  "models": {
+    "intake": "sonnet",
+    "spec-writer": "sonnet",
+    "builder": "sonnet"
+  },
+  "reviewers": {
+    "code": {
+      "when": "always",
+      "models": {
+        "low": "haiku",
+        "medium": "sonnet",
+        "high": "sonnet"
+      }
+    },
+    "security": {
+      "when": "security",
+      "models": {
+        "low": "sonnet",
+        "medium": "sonnet",
+        "high": "sonnet"
+      }
+    }
+  },
+  "protected_paths": [
+    "garage/checks.sh",
+    "garage/config.json"
+  ],
+  "bot": null,
+  "operators": null
+}

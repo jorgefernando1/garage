@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+# The Gate: does a job's branch pass the Project's checks?
+#
+# Usage:
+#   gate <job>    write round-N/checks.md and checks.log; exit 0 on PASS, 1 on FAIL
+#
+# It runs the main checkout's garage/checks.sh inside the job's worktree, and
+# fails a branch that modifies or deletes a file matching `protected_paths`.
+
+require_relative "../lib/garage"
+
+ROOT = File.expand_path("../..", __dir__)
+
+if ARGV.size != 1 || ARGV[0].start_with?("-")
+  warn File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join
+  exit 2
+end
+
+begin
+  arg = ARGV[0]
+  id = arg.match?(/\A\d+\z/) ? Garage::Pipeline.new(root: ROOT, github: nil).resolve(arg)["id"] : arg
+  r = Garage::Gate.new(root: ROOT).run(id)
+  detail = "checks.sh exit #{r.exit_code} in #{r.seconds}s"
+  detail += ", protected paths changed: #{r.protected.join(', ')}" unless r.protected.empty?
+  puts "GATE: #{r.verdict} (#{id}, #{detail})"
+  exit(r.pass? ? 0 : 1)
+rescue Garage::Refused => e
+  warn "gate: #{e.message}"
+  exit 2
+end
