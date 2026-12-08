@@ -134,9 +134,10 @@ cd garage && python3 -m http.server 8000 --bind 127.0.0.1
 ```
 kit/        Kit-owned files, copied into each Project at the same paths
 project/    Project-owned starter files, written once at install
-lib/        the installer
+lib/        the installer and the dummy-Project tooling (dev.rb)
+dummy/      fixture for bin/dev: a tiny app, its checks, and the scenarios
 docs/adr/   decisions worth keeping
-bin/        install, test
+bin/        install, test, dev
 test/       Minitest; bin/test runs it
 ```
 
@@ -147,6 +148,100 @@ bin/test
 ```
 
 The tests drive the real scripts against temporary git repos with a fake GitHub.
+
+### Try the skills and agents in a dummy Project
+
+`bin/test` covers the Ruby scripts. The skills and agents
+(`kit/.claude/skills/garage/SKILL.md`, `kit/.claude/agents/*.md`) only run in a
+real Claude Code session inside an installed Project, so `bin/dev` builds a
+throwaway one for you. All edits happen in this repo: the installation is a
+build output, never edited and never copied back.
+
+```mermaid
+flowchart TD
+    kit["this repo: kit/ + dummy/ fixture"] -->|"bin/dev"| inst["installation: dummy repo, branch NAME,<br/>worktree under installations/NAME"]
+    inst -->|"bin/dev scenario happy-path"| issue["issue labeled NAME:garage"]
+    issue -->|"cd installation; claude; /garage run n"| job["Job: intake, spec, build, gate, review, PR"]
+    job -->|"behaves wrong"| edit["edit the Kit here"]
+    edit -->|"bin/dev (refresh)"| inst
+    job -->|"behaves right"| ship["bin/test green, open the PR with the Job ids as evidence"]
+    ship -->|"bin/dev clean NAME"| gone([installation, issues, PRs and branches removed])
+```
+
+**How it is laid out.** One dummy repo (default `../garage-dummy`, or
+`$GARAGE_DUMMY`) holds one orphan branch per installation, each checked out as a
+worktree under `<dummy>/installations/<name>`. Each installation is a complete
+Project with the garage at its root, seeded from `dummy/` (a small Calculator
+app, `garage/checks.sh`, `garage/project.md`). Its `base_branch` is its own
+name, so Jobs branch from it and PRs target it, and it gets its own labels
+(`<name>:garage`, `<name>:review-me`, ...), so `/garage run` in one installation
+never sees another's issues. Its git identity is set locally and the fixture
+sets no `bot`, so nothing of yours or a bot's is baked in.
+
+```mermaid
+flowchart LR
+    subgraph dummy["dummy repo (one, shared)"]
+        main["main: README only"]
+        a["001_power: app + Kit, base_branch = itself"]
+        b["002_modulo: app + Kit, base_branch = itself"]
+    end
+    a --- la["labels 001_power:garage, 001_power:review-me, ..."]
+    b --- lb["labels 002_modulo:garage, 002_modulo:review-me, ..."]
+```
+
+**Commands.**
+
+```bash
+bin/dev init                       # once: create the dummy repo (local bare origin, nothing on GitHub)
+bin/dev init --remote git@github.com:you/garage-dummy.git   # or use a real, empty GitHub repo
+bin/dev                            # create or refresh the installation named after this branch
+bin/dev 001_power                  # same, with an explicit name
+bin/dev scenario happy-path        # file a canned issue in the installation
+bin/dev list                       # the installations
+bin/dev clean 001_power            # remove it (asks first; --yes skips)
+```
+
+`bin/dev` installs the Kit, applies the fixture's `checks.sh` and `project.md`,
+commits and pushes the install (Jobs branch from `origin/<base_branch>`, so it
+must be pushed). Re-running it refreshes the Kit with `--update` in seconds, and
+refuses if Kit-owned files were edited in the installation, so an edit made in
+the wrong place is never lost. A Job already running keeps its old agents (the
+Kit is copied at install time): run a new Job, or `/garage feedback <n>` after
+the fix. With the default local origin nothing is written to GitHub, and
+`scenario` and `clean` only print what they would do; point `init --remote` at a
+real repo to run Jobs for real.
+
+A typical loop, after changing a prompt in `kit/.claude/agents/builder.md`:
+
+```bash
+bin/dev                            # refresh the installation with the change
+bin/dev scenario happy-path        # prints: Filed https://github.com/you/garage-dummy/issues/7
+cd ../garage-dummy/installations/<name>   # the path bin/dev printed
+claude                             # then: /garage run 7
+```
+
+Always use `/garage run <n>` here: the dummy repo's issues are shared, and the
+number is the sure way to pick yours.
+
+### Scenarios
+
+A scenario is a canned issue in `dummy/scenarios/<name>.md`: the first line is
+the title (`# `), the rest is the body. `bin/dev scenario <name>` files it with
+`gh issue create` under the installation's queue label. It only files the
+issue; you start the Job yourself with `/garage run <n>` and read what the
+agents did in `garage/jobs/<id>/` (intake, spec, build, checks, review). The
+scenario is the test for a prompt change: there is no unit test for it, so link
+the issues, PRs and Job ids in your PR as evidence.
+
+| Scenario | Exercises | Expected result |
+|---|---|---|
+| `happy-path` | intake, spec, build, gate, review, handover | a ready PR labeled `<name>:review-me` |
+| `needs-info` | an ambiguous issue | Job waits in needs-info; `/garage feedback <n> <text>` reshapes the issue and it goes back to intake |
+| `reject` | an out-of-scope issue | intake rejects it, with the reason on the issue |
+| `review-changes` | a PR review sends the Job back | run it to a handed-over PR, submit a PR review asking for a change, run `/garage run <n>` again |
+
+To add one, drop a file in `dummy/scenarios/` and add a row to
+`dummy/scenarios/README.md`. A `gate-fail` scenario is not built yet.
 
 ## Not yet
 
