@@ -7,7 +7,7 @@ module Kit
   # installation per garage branch: an orphan branch of its own, checked out as
   # a worktree under <dummy>/installations/<name>, with its own labels and its
   # own base branch. The installation is a build output of this repo: edits
-  # happen here, `refresh` carries them over. See PROPOSAL-dev-dummy.md.
+  # happen here, `refresh` carries them over.
   class Dev
     IDENTITY = { "user.name" => "Garage Dummy", "user.email" => "garage-dummy@example.invalid" }.freeze
     FIXTURE = "dummy".freeze

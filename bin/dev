@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Develop the Kit against a dummy Project. See PROPOSAL-dev-dummy.md.
+# Develop the Kit against a dummy Project. See "Develop" in the README.
 #
 # Usage:
 #   bin/dev init [--remote <url>]      create the dummy repo (default: a local bare origin beside it)
