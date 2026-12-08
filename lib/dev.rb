@@ -127,11 +127,14 @@ module Kit
       require_installed
       config = Garage::Config.load(File.join(@path, "garage", "config.json"))
       branches = job_branches
+      job_issues = jobs.map { |j| j["issue"] }
       unless offline?
         gh_list("pr", "list", "--base", @name, "--state", "open").each { |n| gh("pr", "close", n.to_s); say "  closed PR ##{n}" }
-        config["labels"].each_value do |label|
-          gh_list("issue", "list", "--label", label, "--state", "open").each { |n| gh("issue", "close", n.to_s); say "  closed issue ##{n}" }
-        end
+        # A rejected Job drops the queue label, so the Jobs' own issues count too.
+        labelled = config["labels"].each_value.flat_map { |label| gh_list("issue", "list", "--label", label, "--state", "open") }
+        (labelled + job_issues).uniq.each { |n| (gh("issue", "close", n.to_s); say "  closed issue ##{n}") rescue nil }
+        config["labels"].each_value { |label| (gh("label", "delete", label, "--yes") rescue nil) }
+        say "  deleted its labels"
       end
       git(@dummy, "worktree", "remove", "--force", @path)
       git(@dummy, "worktree", "prune")

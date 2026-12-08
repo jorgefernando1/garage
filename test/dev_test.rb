@@ -155,6 +155,8 @@ class DevTest < Minitest::Test
     assert_equal ["/garage run 1", "/garage run 2"], seen
     assert_equal ["Add a power method to the Calculator", "Add a web UI for the Calculator"], gh.issues
     assert results.all?(&:ok?)
+    assert_includes gh.calls, ["label", "delete", "001_feature:garage", "--yes"]
+    assert_includes gh.calls, ["issue", "close", "2"], "a rejected Job's issue has lost its label but is still closed"
     assert_includes d.log.join("\n"), "PASS happy-path"
     assert_includes File.read(File.join(@kit, "tmp", "verify", "001_feature.md")), "| reject | rejected | rejected | pass |"
     refute File.exist?(installed), "a passing verify cleans up"
