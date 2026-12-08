@@ -1,7 +1,11 @@
 # Scenarios
 
-One issue per file: the first line is the title (`# `), the rest is the body.
-`bin/dev scenario <name>` files it under the installation's queue label.
+One issue per file: an optional `expect: <stage>` front matter (the stage the
+Job should end in: `handed-over`, `needs-info`, `rejected`), then the title
+(`# `) on its own line, then the body. `bin/dev scenario <name>` files it under
+the installation's queue label. `bin/dev verify` runs every scenario that has an
+`expect` and checks the Job ended there; one without it (`review-changes`)
+needs a person in the middle and is run by hand.
 
 | Scenario | Exercises |
 |---|---|

@@ -108,4 +108,100 @@ class DevTest < Minitest::Test
   def test_slug
     assert_equal "feat-dev-dummy", Kit::Dev.slug("feat/dev-dummy")
   end
+
+  # GitHub as `gh` sees the dummy: issues are numbered as they are filed.
+  class FakeGh
+    attr_reader :calls, :issues
+
+    def initialize(name) = (@name, @calls, @issues = name, [], [])
+
+    def call(*args)
+      @calls << args
+      case args.first(2)
+      when %w[repo view] then JSON.generate("nameWithOwner" => "me/dummy", "defaultBranchRef" => { "name" => "master" }, "viewerPermission" => "ADMIN")
+      when %w[issue create]
+        @issues << args[args.index("--title") + 1]
+        "https://github.com/me/dummy/issues/#{@issues.size}\n"
+      when %w[issue list], %w[pr list] then "[]"
+      else ""
+      end
+    end
+  end
+
+  # Stands in for the headless Claude session: records the prompt and leaves a Job at `stages[n]`.
+  def runner(stages, seen = [])
+    lambda do |dir, prompt|
+      seen << prompt
+      n = prompt[/\d+/].to_i
+      id = format("%03d-job", n)
+      FileUtils.mkdir_p(File.join(dir, "garage", "jobs", id))
+      File.write(File.join(dir, "garage", "jobs", id, "intake.md"), "ACCEPT\n")
+      File.write(File.join(dir, "garage", "jobs", id, "job.json"), JSON.generate(
+        "id" => id, "issue" => n, "stage" => stages.fetch(n), "issue_url" => "https://github.com/me/dummy/issues/#{n}", "pr_url" => nil
+      ))
+      ["done", true]
+    end
+  end
+
+  def verifier(stages, scenarios: nil, seen: [], gh: FakeGh.new("001_feature"))
+    config = Kit::DevConfig::DEFAULTS.merge("verify" => { "scenarios" => scenarios || [], "timeout_minutes" => 1, "claude_args" => [] })
+    [Kit::Dev.new(kit_root: @kit, dummy: @dummy, name: "001_feature", gh: gh, runner: runner(stages, seen), config: config), gh]
+  end
+
+  def test_verify_runs_each_scenario_and_checks_where_the_job_ended
+    seen = []
+    d, gh = verifier({ 1 => "handed-over", 2 => "rejected" }, scenarios: %w[happy-path reject], seen: seen)
+    results = d.verify
+    assert_equal ["/garage run 1", "/garage run 2"], seen
+    assert_equal ["Add a power method to the Calculator", "Add a web UI for the Calculator"], gh.issues
+    assert results.all?(&:ok?)
+    assert_includes d.log.join("\n"), "PASS happy-path"
+    assert_includes File.read(File.join(@kit, "tmp", "verify", "001_feature.md")), "| reject | rejected | rejected | pass |"
+    refute File.exist?(installed), "a passing verify cleans up"
+  end
+
+  def test_verify_reports_a_mismatch_and_keeps_the_installation
+    d, = verifier({ 1 => "needs-human" })
+    results = d.verify(["happy-path"])
+    refute results.first.ok?
+    assert_includes d.log.join("\n"), "FAIL happy-path: expected handed-over, ended needs-human"
+    assert File.exist?(installed)
+    assert_includes File.read(File.join(@kit, "tmp", "verify", "001_feature.md")), "FAIL"
+  end
+
+  def test_verify_refuses_a_scenario_without_an_expectation
+    d, = verifier({})
+    error = assert_raises(Garage::Refused) { d.verify(["review-changes"]) }
+    assert_match(/expect/, error.message)
+  end
+
+  def test_verify_without_github_is_refused
+    error = assert_raises(Garage::Refused) { dev.verify(["happy-path"]) }
+    assert_match(/GitHub/, error.message)
+  end
+
+  def test_a_job_that_was_never_created_fails_the_scenario
+    d, = verifier({})
+    d.instance_variable_set(:@runner, ->(_dir, _prompt) { ["nothing happened", true] })
+    result = d.verify(["reject"]).first
+    refute result.ok?
+    assert_nil result.stage
+  end
+
+  def test_installation_config_from_dev_json_is_applied
+    config = Kit::DevConfig::DEFAULTS.merge("installation_config" => { "models" => { "builder" => "haiku" } })
+    Kit::Dev.new(kit_root: @kit, dummy: @dummy, name: "001_feature", config: config).refresh
+    assert_equal "haiku", config("001_feature").dig("models", "builder")
+    assert_equal "sonnet", config("001_feature").dig("models", "intake")
+    assert_equal "001_feature", config("001_feature")["base_branch"]
+  end
+
+  def test_the_dummy_is_cloned_from_the_configured_remote_when_missing
+    dummy = File.join(@tmp, "fresh")
+    cfg = Kit::DevConfig::DEFAULTS.merge("dummy_remote" => origin)
+    d = Kit::Dev.new(kit_root: @kit, dummy: dummy, name: "001_feature", config: cfg)
+    d.refresh
+    assert File.exist?(File.join(dummy, "installations", "001_feature", "garage", ".kit-version"))
+    assert_includes d.log.join("\n"), "Cloned"
+  end
 end

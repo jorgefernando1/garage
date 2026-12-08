@@ -1,0 +1,17 @@
+{
+  "dummy_path": "../garage-dummy",
+  "dummy_remote": null,
+  "installation_config": {
+    "models": { "intake": "haiku", "spec-writer": "haiku", "builder": "haiku" }
+  },
+  "verify": {
+    "scenarios": ["happy-path", "needs-info", "reject"],
+    "timeout_minutes": 20,
+    "claude_args": [
+      "--permission-mode", "acceptEdits",
+      "--allowedTools", "Bash(git:*)", "Bash(gh:*)", "Bash(ruby:*)", "Bash(bash:*)",
+      "Bash(garage/bin/job:*)", "Bash(garage/bin/gate:*)",
+      "Bash(cat:*)", "Bash(ls:*)", "Bash(head:*)", "Bash(grep:*)", "Bash(mkdir:*)"
+    ]
+  }
+}

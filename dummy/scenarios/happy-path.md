@@ -1,3 +1,6 @@
+---
+expect: handed-over
+---
 # Add a power method to the Calculator
 
 `Calculator#power(base, exponent)` returns `base ** exponent`, and the chain

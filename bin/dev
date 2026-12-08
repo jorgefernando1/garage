@@ -2,40 +2,54 @@
 # Develop the Kit against a dummy Project. See "Develop" in the README.
 #
 # Usage:
-#   bin/dev init [--remote <url>]      create the dummy repo (default: a local bare origin beside it)
+#   bin/dev init [--remote <url>]      create the dummy repo: the configured remote, else a local bare origin
 #   bin/dev [name]                     create or refresh the installation (default name: this branch)
 #   bin/dev scenario <scenario> [name] file a canned issue in the installation
+#   bin/dev verify [scenario...]       run the scenarios' Jobs in the dummy and check how they end
+#                                      (--keep leaves the installation, --name <name> picks it)
 #   bin/dev list                       the installations
 #   bin/dev clean <name> [--yes]       remove an installation, its issues, PRs and branches
 #
-# The dummy repo is $GARAGE_DUMMY, or ../garage-dummy.
+# Settings are in dev.json, overridden per machine by dev.local.json: the dummy's
+# path and GitHub remote, the installation's config, and how verify runs.
 
 require_relative "../lib/dev"
 
 kit = File.expand_path("..", __dir__)
-dummy = ENV.fetch("GARAGE_DUMMY", File.expand_path("../garage-dummy", kit))
 args = ARGV.dup
 yes = args.delete("--yes")
+keep = args.delete("--keep")
+named = (args.slice!(args.index("--name"), 2).last if args.include?("--name"))
 
 def usage = abort(File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join)
 
 def branch(kit) = Garage::Shell.run("git", "branch", "--show-current", cwd: kit).out.strip
 
 begin
+  config = Kit::DevConfig.load(kit)
+  dummy = config["dummy_path"]
   case args.first
   when "init"
-    remote = args[args.index("--remote") + 1] if args.include?("--remote")
+    remote = args.include?("--remote") ? args[args.index("--remote") + 1] : config["dummy_remote"]
     puts "Created #{Kit::Dev.init(kit_root: kit, dummy: dummy, remote: remote)}"
   when "list"
     puts Kit::Dev.installations(dummy)
   when "scenario"
     usage unless args[1]
-    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, name: args[2] || branch(kit))
+    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, config: config, name: args[2] || branch(kit))
     dev.scenario(args[1])
     puts dev.log
+  when "verify"
+    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, config: config, name: named || branch(kit))
+    results = begin
+      dev.verify(args.drop(1), keep: keep)
+    ensure
+      puts dev.log
+    end
+    exit 1 unless results.all?(&:ok?)
   when "clean"
     usage unless args[1]
-    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, name: args[1])
+    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, config: config, name: args[1])
     unless yes
       print "Remove installation #{dev.name} and close its issues and PRs? [y/N] "
       abort "Not removed." unless $stdin.gets.to_s.strip.downcase == "y"
@@ -46,7 +60,7 @@ begin
     usage
   else
     usage if args.size > 1
-    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, name: args.first || branch(kit))
+    dev = Kit::Dev.new(kit_root: kit, dummy: dummy, config: config, name: args.first || branch(kit))
     begin
       dev.refresh
     ensure
