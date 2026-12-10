@@ -61,6 +61,36 @@ class PipelineTest < Minitest::Test
     assert_equal({ "code" => "sonnet", "security" => "sonnet" }, move(id, "spec")["reviewers"])
   end
 
+  def enable_ui_reviewers
+    File.write(File.join(@root, "garage", "config.json"),
+               JSON.generate("reviewers" => { "code" => { "when" => "always", "models" => { "low" => "haiku", "high" => "sonnet" } },
+                                              "security" => { "when" => "security", "models" => { "low" => "sonnet", "high" => "sonnet" } },
+                                              "ux" => { "when" => "ui", "enabled" => true, "models" => { "low" => "sonnet" } },
+                                              "ui" => { "when" => "ui", "enabled" => true, "models" => { "low" => "haiku" } } }))
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
+  end
+
+  def test_a_ui_surface_adds_the_ux_and_ui_reviewers
+    enable_ui_reviewers
+    id = job_at("intake")
+    intake(id, risk: "low", surfaces: "ui")
+    assert_equal({ "code" => "haiku", "ux" => "sonnet", "ui" => "haiku" }, move(id, "spec")["reviewers"])
+  end
+
+  def test_no_surface_skips_the_ux_and_ui_reviewers
+    enable_ui_reviewers
+    id = job_at("intake")
+    intake(id, risk: "low", surfaces: "none")
+    assert_equal({ "code" => "haiku" }, move(id, "spec")["reviewers"])
+  end
+
+  def test_ui_and_security_surfaces_route_security_too
+    enable_ui_reviewers
+    id = job_at("intake")
+    intake(id, risk: "low", surfaces: "ui, security")
+    assert_includes move(id, "spec")["reviewers"].keys, "security"
+  end
+
   def test_a_project_can_remove_a_reviewer_in_config
     File.write(File.join(@root, "garage", "config.json"),
                JSON.generate("reviewers" => { "code" => { "when" => "always", "models" => { "high" => "haiku" } } }))
