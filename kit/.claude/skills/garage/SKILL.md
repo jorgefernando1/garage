@@ -186,8 +186,8 @@ things up; ask the user only what the repo can't tell you.
 3. **`garage/config.json`**: check `base_branch` is the default branch
    (`gh repo view --json defaultBranchRef`, run in the Project) and `project`
    points at the Project checkout. Leave the rest unless the user asks.
-4. **The Project's `AGENTS.md` or `CLAUDE.md`** (whichever exists; create `AGENTS.md` if
-   neither): make sure it says how to set up a fresh checkout and how to run
+4. **The Project's `AGENTS.md` or `CLAUDE.md`**, for an in-project Installation
+   (whichever exists; if neither, ask the user before creating `AGENTS.md`): make sure it says how to set up a fresh checkout and how to run
    the checks, then add:
 
    ```markdown
@@ -201,16 +201,20 @@ things up; ask the user only what the repo can't tell you.
    don't read `.gitignore` should exclude it.
    ```
 
-   For an alongside Installation the Project holds no garage files: write
-   only the setup and checks advice there, and say state is in the
-   Installation's `garage/jobs/`.
+   For an alongside Installation, setup does not create or edit any file in
+   the Project (no `AGENTS.md`, no `CLAUDE.md`). Write the setup and checks
+   advice (how to set up a fresh checkout, how to run the checks, where garage
+   state lives) in the Installation's `garage/project.md`. The only Project
+   file change an alongside setup may leave is the `/.worktrees/` line the
+   installer added to the Project's `.gitignore`.
 5. **Verify**: `bash <installation>/garage/checks.sh`, run from the Project
    root on its current branch, exits 0 (if not, fix the script, not the
    Project, or tell the user what's broken), and `garage/bin/job queue` runs.
 6. **Commit** with a one-line message and show the diff: in the Project for an
-   in-project Installation, otherwise the Installation's own repo, plus the
-   Project's `AGENTS.md`/`CLAUDE.md` edit and the `/.worktrees/` line the
-   installer added to its `.gitignore`, which the user commits in the Project.
+   in-project Installation (including its `AGENTS.md`/`CLAUDE.md` edit),
+   otherwise the Installation's own repo, plus the `/.worktrees/` line the
+   installer added to the Project's `.gitignore`, which the user commits in
+   the Project.
    Ask before pushing: Jobs branch from `origin/<base_branch>`, so an
    in-project install must be pushed there before the first run.
 
