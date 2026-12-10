@@ -13,7 +13,7 @@ class ReleaseTest < Minitest::Test
     FileUtils.cp(File.join(REPO, "bin/release"), File.join(@tmp, "bin/release"))
     FileUtils.cp(File.join(REPO, "lib/release.rb"), File.join(@tmp, "lib/release.rb"))
     FileUtils.cp(File.join(REPO, "kit/garage/lib/garage/shell.rb"), File.join(@tmp, "kit/garage/lib/garage/shell.rb"))
-    write_version("0.1.0")
+    FileUtils.cp(File.join(REPO, "lib/kit/version.rb"), File.join(@tmp, "lib/kit/version.rb"))
     File.write(File.join(@tmp, "notes.txt"), "notes\n")
     git("init", "-q", "-b", "main")
     git("add", ".")
@@ -89,6 +89,18 @@ class ReleaseTest < Minitest::Test
     File.write(File.join(@tmp, "lib/kit/version.rb"), "module Kit\n  VERSION = \"x\"\nend\n")
     git("commit", "-qam", "break")
     refused("bump", "patch")
+  end
+
+  def test_a_failed_commit_leaves_nothing_behind
+    hook = File.join(@tmp, ".git/hooks/pre-commit")
+    File.write(hook, "#!/bin/sh\nexit 1\n")
+    File.chmod(0o755, hook)
+    before = state
+    _, err, status = release("bump", "patch")
+    refute status.success?
+    refute_empty err
+    assert_equal before, state
+    assert_equal "0.1.0", version
   end
 
   def test_unknown_verb_fails_with_usage

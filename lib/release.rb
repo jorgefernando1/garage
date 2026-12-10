@@ -27,10 +27,16 @@ module Kit
       version = "#{major}.#{minor}.#{patch}"
       raise Garage::Refused, "tag v#{version} already exists" if git(root, "rev-parse", "-q", "--verify", "refs/tags/v#{version}", check: false).ok?
 
-      File.write(path, text.sub(LINE) { "#{$1}#{version}#{$5}" })
-      git(root, "add", VERSION_FILE)
-      git(root, "commit", "-qm", "Bump version to #{version}", "--", VERSION_FILE)
-      git(root, "tag", "-a", "v#{version}", "-m", "Version #{version}")
+      head = git(root, "rev-parse", "HEAD").out.strip
+      begin
+        File.write(path, text.sub(LINE) { "#{$1}#{version}#{$5}" })
+        git(root, "add", VERSION_FILE)
+        git(root, "commit", "-qm", "Bump version to #{version}", "--", VERSION_FILE)
+        git(root, "tag", "-a", "v#{version}", "-m", "Version #{version}")
+      rescue Garage::Refused
+        git(root, "reset", "-q", "--hard", head) # the tree was clean, so this undoes only the bump
+        raise
+      end
       version
     end
 
