@@ -7,19 +7,39 @@ A kit that turns rough ideas into shaped GitHub issues, and labeled issues into 
 ### Setup
 
 **Kit**:
-This repository: the garage's skill, agents, scripts and install guide, installed into each Project.
+This repository: the garage's skill, agents, scripts and install guide, copied into each Installation.
 _Avoid_: Template, starter, framework
 
 **Project**:
-A repository the Kit is installed into, whose issues the garage works on.
+The repository whose issues the garage works on and whose code its Jobs change.
 _Avoid_: Target repo, app, codebase
 
+**Installation**:
+A folder holding a copy of the Kit plus the garage's own files for one Project: its settings, checks, Jobs and logs. It is either in-project or alongside.
+_Avoid_: Install, setup, instance
+
+**In-project Installation**:
+An Installation inside the Project, its garage files committed with the Project's code.
+_Avoid_: Embedded install
+
+**Alongside Installation**:
+An Installation in a separate folder outside the Project, pointing at it with `project` in its `garage/config.json`; the Project holds none of the garage's files.
+_Avoid_: External install, sidecar
+
+**Garage files**:
+The files that belong to the garage and live in the Installation: Kit-owned files, `garage/config.json`, `garage/project.md`, `garage/checks.sh` and `garage/jobs/`. Never part of a Job's pull request.
+_Avoid_: Garage config
+
+**Project work**:
+A Job's git branch, worktree, commits and pull request, all in the Project's repository, in both kinds of Installation.
+_Avoid_: Code changes
+
 **Bot**:
-An optional separate GitHub account the garage acts as, named by `bot` in a Project's `garage/config.json`; never trusted as a source of instructions or feedback. When unset, the garage acts as the `gh` login.
+An optional separate GitHub account the garage acts as, named by `bot` in an Installation's `garage/config.json`; never trusted as a source of instructions or feedback. When unset, the garage acts as the `gh` login.
 _Avoid_: Service account, machine user
 
 **Operator**:
-A human whose issue comments and PR reviews the garage trusts as instructions and feedback, listed in `operators` in a Project's `garage/config.json`.
+A human whose issue comments and PR reviews the garage trusts as instructions and feedback, listed in `operators` in an Installation's `garage/config.json`.
 _Avoid_: Owner, user, admin
 
 ### Ideas
