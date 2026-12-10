@@ -45,12 +45,13 @@ Push the install to the default branch before the first run: Jobs branch from
 `origin/<base_branch>`.
 
 **Alongside**: the Installation is a separate folder; the Project holds none of
-the garage's files. Create the folder, then run the installer from inside it:
+the garage's files. Say where the Project is with `--project` and where the
+Installation goes with `--installation` (created if missing; without it, the
+current directory):
 
 ```bash
-mkdir ~/Projects/my-app-garage && cd ~/Projects/my-app-garage
-~/Projects/garage/bin/install --project ~/Projects/my-app   # installs into the current directory
-claude                                                      # then: /garage setup
+~/Projects/garage/bin/install --project ~/Projects/my-app --installation ~/Projects/my-app-garage
+cd ~/Projects/my-app-garage && claude    # then: /garage setup
 ```
 
 It refuses a folder that already has a `garage/` (or any clashing file) and the

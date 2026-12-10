@@ -3,10 +3,12 @@
 #
 # Usage:
 #   bin/install <project-path>                in-project: copy the Kit into the Project, write starter files, create labels
-#   bin/install --project <project-path>      alongside: run from inside a separate Installation folder; installs into the
-#                                             current directory, sets `project` in garage/config.json, creates labels on the
-#                                             Project's repo, appends /.worktrees/ to the Project's .gitignore (uncommitted),
-#                                             and git-inits the folder with a first commit unless it is already a repo
+#   bin/install --project <project-path> [--installation <path>]
+#                                             alongside: install into a separate Installation folder (<path>, created if
+#                                             missing; default: the current directory), sets `project` in garage/config.json,
+#                                             creates labels on the Project's repo, appends /.worktrees/ to the Project's
+#                                             .gitignore (uncommitted), and git-inits the folder with a first commit unless
+#                                             it is already a repo
 #   bin/install --update [<installation>]     overwrite Kit-owned files, add new config keys, leave changes uncommitted;
 #                                             without a path, update the current directory
 
@@ -18,8 +20,13 @@ if (i = args.index("--project"))
   alongside = args[i + 1]
   args.slice!(i, 2)
 end
+if (i = args.index("--installation"))
+  location = args[i + 1]
+  args.slice!(i, 2)
+end
 
 usage_ok = if alongside then !update && args.empty?
+           elsif location then false
            elsif update then args.size <= 1
            else args.size == 1
            end
@@ -31,7 +38,7 @@ end
 kit_root = File.expand_path("..", __dir__)
 installer =
   if alongside
-    Kit::Installer.new(kit_root: kit_root, installation: Dir.pwd, project: alongside)
+    Kit::Installer.new(kit_root: kit_root, installation: location || Dir.pwd, project: alongside)
   else
     Kit::Installer.new(kit_root: kit_root, project: args[0] || Dir.pwd)
   end

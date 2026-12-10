@@ -10,7 +10,7 @@ The Kit used to be installed only inside the Project, so the garage's root and t
 
 ## Decision
 
-- An Installation is either in-project (the default) or alongside: a separate folder, installed with `bin/install --project <project-path>` run from inside it, pointing at the Project with `project` in `garage/config.json`. `project` defaults to `..`, so the in-project install is the same code path with both roots equal.
+- An Installation is either in-project (the default) or alongside: a separate folder, installed with `bin/install --project <project-path> [--installation <path>]` (the current directory by default), pointing at the Project with `project` in `garage/config.json`. `project` defaults to `..`, so the in-project install is the same code path with both roots equal.
 - The layout is identical in both kinds: `garage/` and `.claude/` at the Installation root. You run `claude` in the Installation.
 - Project work (branches, worktrees in `<project>/.worktrees/`, commits, PRs) stays in the Project's repository. Only the Garage files live in the Installation.
 - The installer makes an alongside Installation a git repo (if it is not one) so every `--update` is reviewable and revertible. In the Project it only appends `/.worktrees/` to `.gitignore`, uncommitted, and never commits or pushes.

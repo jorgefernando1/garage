@@ -191,6 +191,20 @@ class AlongsideTest < Minitest::Test
 
   # ---- a Job in an alongside Installation ---------------------------------
 
+  def test_installation_flag_picks_where_the_garage_is_installed
+    target = File.join(@tmp, "elsewhere", "garage-folder")
+    out, status = install("--project", @project, "--installation", target, cwd: @tmp)
+    assert status.success?, out
+    assert File.exist?(File.join(target, "garage/config.json"))
+    refute File.exist?(File.join(@inst, "garage"))
+  end
+
+  def test_installation_flag_needs_project
+    out, status = install("--installation", @inst, cwd: @tmp)
+    refute status.success?
+    assert_match(/Usage/i, out)
+  end
+
   def test_a_job_keeps_files_in_the_installation_and_the_worktree_in_the_project
     out, status = install("--project", @project)
     assert status.success?, out

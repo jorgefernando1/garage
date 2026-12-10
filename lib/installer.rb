@@ -36,7 +36,10 @@ module Kit
     end
 
     def install
-      refuse_kit_repo if @alongside_arg
+      if @alongside_arg
+        refuse_kit_repo
+        FileUtils.mkdir_p(@root)
+      end
       repo = check_project
       clashes = (kit_files + project_files + ["garage/config.json"]).select { |f| File.exist?(target(f)) }
       clashes.unshift("garage/") if @alongside_arg && File.exist?(target("garage")) && !clashes.any? { |f| f.start_with?("garage/") }
@@ -109,7 +112,7 @@ module Kit
       root = File.exist?(@root) ? File.realpath(@root) : @root
       kit = File.realpath(@kit)
       return unless root == kit || root.start_with?("#{kit}/")
-      raise Garage::Refused, "#{@root} is the Kit repo itself; run bin/install --project from the Installation's own folder"
+      raise Garage::Refused, "#{@root} is the Kit repo itself; run bin/install --project <project> --installation <folder> with a separate folder"
     end
 
     def files_under(dir)
