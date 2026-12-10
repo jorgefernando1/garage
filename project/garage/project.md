@@ -16,6 +16,11 @@ whenever the garage gets something about this Project wrong. Keep it short.
 (Auth, permissions, data access rules, payments, webhooks, and where user
 input meets queries, shells or HTML. Paths, not principles.)
 
+## UI files
+
+(The paths that make up what a user sees: views, templates, components,
+stylesheets, front-end scripts. Leave empty if the Project has no UI.)
+
 ## A human always decides
 
 (Changes the garage must flag in its handover: schema migrations, new

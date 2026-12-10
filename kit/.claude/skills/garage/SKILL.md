@@ -31,7 +31,7 @@ intake        → ACCEPT | NEEDS-INFO (questions on the issue) | REJECT
 spec-writer   → spec.md
 builder       → commits, pushes, a draft PR "Closes #n", build.md
 gate (script) → garage/checks.sh; FAIL → next Round, no reviews
-reviewers     → code always, security when intake flags it, adversarial always (optional, off by default); CHANGES → next Round
+reviewers     → code always, security when intake flags it, ux and ui when intake flags ui (optional, off by default), adversarial always (optional, off by default); CHANGES → next Round
 handover      → PR ready, summary comment, issue labeled garage:review-me
 the user      → merges the PR, or reviews it and the garage runs another Round
 ```
@@ -183,8 +183,11 @@ things up; ask the user only what the repo can't tell you.
    fresh worktree needs it, then lint, typecheck, tests, build. Non-interactive,
    no `--fix` or snapshot updates, non-zero exit on any failure. Keep
    `set -euo pipefail`.
-2. **`garage/project.md`**: fill every section from the code and docs. Show
-   the user and ask them to correct it.
+2. **`garage/project.md`**: fill every section from the code and docs. Fill
+   `## UI files` from the Project's stack (for a Rails app: views, view
+   components, helpers, stylesheets, JS and Stimulus controllers), leaving it
+   empty if the Project has no UI. Show the user, `## UI files` included, and
+   ask them to correct it.
 3. **`garage/config.json`**: check `base_branch` is the default branch
    (`gh repo view --json defaultBranchRef`, run in the Project) and `project`
    points at the Project checkout. Leave the rest unless the user asks.

@@ -141,6 +141,8 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 | `reviewers.code` | enabled; always; `haiku` for low risk, `sonnet` for medium and high |
 | `reviewers.security` | enabled; when intake flags `security`; `sonnet` |
 | `reviewers.adversarial` | disabled; always; `sonnet` |
+| `reviewers.ux` | disabled; when intake flags `ui`; `sonnet` |
+| `reviewers.ui` | disabled; when intake flags `ui`; `haiku` for low risk, `sonnet` for medium and high |
 | `max_rounds` | 3 |
 | `protected_paths` | `garage/checks.sh`, `garage/config.json` (never matches in an alongside Installation: the Gate lives outside the Project's repo) |
 | `bot` | unset, meaning the garage acts as the `gh` login; otherwise the separate account it acts as, never trusted |
@@ -152,7 +154,8 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 entries you have. Changing `enabled` affects only Jobs routed afterwards. With
 none enabled, Jobs go from a passing gate to handover. A new reviewer
 needs a `.claude/agents/reviewer-<name>.md` and a `when` that is `always` or a
-surface intake can flag.
+surface intake can flag (`security` or `ui`). `ui` is judged from the
+`## UI files` section of `garage/project.md`, which `/garage setup` fills.
 
 ### Bot (optional)
 
