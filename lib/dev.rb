@@ -200,8 +200,8 @@ module Kit
       git(@path, "add", "-A")
       return say("Nothing changed: the Kit is already installed as it is") if git(@path, "status", "--porcelain").out.strip.empty?
       info = JSON.parse(File.read(File.join(@path, "garage", ".kit-version")))
-      sha = info["commit"].to_s[0, 7] + (info["dirty"] ? "+dirty" : "")
-      git(@path, "commit", "-qm", fresh ? "Install the Kit (#{sha})" : "Update Kit to #{sha}")
+      version = "v#{info['version']}"
+      git(@path, "commit", "-qm", fresh ? "Install the Kit (#{version})" : "Update Kit to #{version}")
     end
   end
 end

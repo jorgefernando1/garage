@@ -42,6 +42,8 @@ class InstallerTest < Minitest::Test
     assert_equal "trunk", JSON.parse(read("garage/config.json"))["base_branch"]
     assert_equal "/node_modules/\n/garage/jobs/\n/.worktrees/\n", read(".gitignore")
     assert_includes JSON.parse(read("garage/.kit-version"))["files"], "garage/bin/job"
+    assert_equal %w[files version], JSON.parse(read("garage/.kit-version")).keys.sort
+    assert_equal Kit::VERSION, JSON.parse(read("garage/.kit-version"))["version"]
     labels = @gh_calls.select { |a| a[0] == "label" }.map { |a| a[2] }
     assert_equal %w[garage idea garage:rough-idea garage:needs-info garage:needs-human garage:review-me], labels
   end
@@ -91,6 +93,56 @@ class InstallerTest < Minitest::Test
     assert_equal [5, "trunk", "sonnet"], [config["max_rounds"], config["base_branch"], config["models"]["intake"]]
     refute exist?("garage/bin/retired")
     assert(u.log.any? { |l| l.include?("garage/config.json: labels") })
+  end
+
+  def set_recorded(**changes)
+    version = JSON.parse(read("garage/.kit-version"))
+    version.delete("version") if changes.delete(:drop)
+    File.write(File.join(@project, "garage/.kit-version"), JSON.generate(version.merge(changes.transform_keys(&:to_s))))
+  end
+
+  def test_update_records_only_the_version_and_files
+    installer.install
+    installer.update
+    recorded = JSON.parse(read("garage/.kit-version"))
+    assert_equal %w[files version], recorded.keys.sort
+    assert_equal Kit::VERSION, recorded["version"]
+  end
+
+  def test_update_refuses_a_downgrade_and_changes_nothing
+    installer.install
+    set_recorded(version: "99.0.0")
+    File.write(File.join(@project, ".claude/agents/builder.md"), "tailored")
+    error = assert_raises(Garage::Refused) { installer.update }
+    assert_includes error.message, "99.0.0"
+    assert_includes error.message, Kit::VERSION
+    assert_includes error.message, "--force"
+    assert_equal "tailored", read(".claude/agents/builder.md")
+    assert_equal "99.0.0", JSON.parse(read("garage/.kit-version"))["version"]
+  end
+
+  def test_update_refuses_an_unparsable_recorded_version
+    installer.install
+    set_recorded(version: "not a version")
+    assert_raises(Garage::Refused) { installer.update }
+  end
+
+  def test_update_with_force_downgrades
+    installer.install
+    set_recorded(version: "99.0.0")
+    File.write(File.join(@project, ".claude/agents/builder.md"), "tailored")
+    installer.update(force: true)
+    refute_equal "tailored", read(".claude/agents/builder.md")
+    assert_equal Kit::VERSION, JSON.parse(read("garage/.kit-version"))["version"]
+  end
+
+  def test_update_without_a_recorded_version_updates_normally
+    installer.install
+    set_recorded(drop: true)
+    File.write(File.join(@project, ".claude/agents/builder.md"), "tailored")
+    installer.update
+    refute_equal "tailored", read(".claude/agents/builder.md")
+    assert_equal Kit::VERSION, JSON.parse(read("garage/.kit-version"))["version"]
   end
 
   def test_update_needs_an_install

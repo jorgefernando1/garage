@@ -2,6 +2,7 @@ require "fileutils"
 require "json"
 require_relative "../kit/garage/lib/garage/config"
 require_relative "../kit/garage/lib/garage/shell"
+require_relative "kit/version"
 
 module Kit
   # Installs the Kit into an Installation, or updates one. An in-project
@@ -62,11 +63,13 @@ module Kit
       say "Done. In Claude Code, from #{@root}, run:\n\n  /garage setup"
     end
 
-    def update
+    def update(force: false)
       @project_root = nil # read from the Installation's config
       version_path = target(VERSION_FILE)
       raise Garage::Refused, "#{@root} has no #{VERSION_FILE}; install the Kit first" unless File.exist?(version_path)
-      old_files = JSON.parse(File.read(version_path))["files"]
+      recorded = JSON.parse(File.read(version_path))
+      old_files = recorded["files"]
+      refuse_downgrade(recorded["version"]) if recorded.key?("version") && !force
       raise Garage::Refused, "`project` in #{target('garage/config.json')} points at #{project_root}, which isn't a folder" unless File.directory?(project_root)
 
       say "Updating Kit-owned files"
@@ -108,11 +111,22 @@ module Kit
       @project_root
     end
 
+    def refuse_downgrade(recorded)
+      newer = begin
+        Gem::Version.new(recorded.to_s) > Gem::Version.new(VERSION)
+      rescue ArgumentError
+        true
+      end
+      return unless newer
+      raise Garage::Refused, "#{@root} has Kit #{recorded.inspect} but this is garage-kit #{VERSION}; " \
+                             "updating would downgrade it. Use `garage-kit update --force` to do it anyway"
+    end
+
     def refuse_kit_repo
       root = File.exist?(@root) ? File.realpath(@root) : @root
       kit = File.realpath(@kit)
       return unless root == kit || root.start_with?("#{kit}/")
-      raise Garage::Refused, "#{@root} is the Kit repo itself; run bin/install --project <project> --installation <folder> with a separate folder"
+      raise Garage::Refused, "#{@root} is the Kit repo itself; run `garage-kit install --project <project> <folder>` with a separate folder"
     end
 
     def files_under(dir)
@@ -127,7 +141,7 @@ module Kit
 
     def check_project
       raise Garage::Refused, "#{@project_root} isn't a folder" unless File.directory?(@project_root)
-      raise Garage::Refused, "#{@project_root} is the Installation's own folder; for an in-project install run `bin/install #{@project_root}`" if @alongside_arg && File.realpath(@project_root) == File.realpath(@root)
+      raise Garage::Refused, "#{@project_root} is the Installation's own folder; for an in-project install run `garage-kit install` from that folder (or `cd` to it first)" if @alongside_arg && File.realpath(@project_root) == File.realpath(@root)
       top = Garage::Shell.run("git", "rev-parse", "--show-toplevel", cwd: @project_root, check: false)
       raise Garage::Refused, "#{@project_root} isn't the root of a git repository" unless top.ok? && File.realpath(top.out.strip) == File.realpath(@project_root)
       repo = JSON.parse(@gh.call("repo", "view", "--json", "nameWithOwner,defaultBranchRef,viewerPermission"))
@@ -175,7 +189,7 @@ module Kit
     end
 
     # A new alongside Installation becomes a git repo with the install as its
-    # first commit, so every `--update` is reviewable. An existing repo is left alone.
+    # first commit, so every `garage-kit update` is reviewable. An existing repo is left alone.
     def first_commit
       top = Garage::Shell.run("git", "rev-parse", "--show-toplevel", cwd: @root, check: false)
       return if top.ok? && File.realpath(top.out.strip) == File.realpath(@root)
@@ -194,11 +208,8 @@ module Kit
     end
 
     def write_version
-      commit = Garage::Shell.run("git", "rev-parse", "HEAD", cwd: @kit, check: false)
-      dirty = !Garage::Shell.run("git", "status", "--porcelain", "kit", cwd: @kit, check: false).out.strip.empty?
-      File.write(target(VERSION_FILE), JSON.pretty_generate(
-        "commit" => commit.ok? ? commit.out.strip : nil, "dirty" => dirty, "files" => kit_files
-      ) + "\n")
+      File.write(target(VERSION_FILE), JSON.pretty_generate("version" => VERSION, "files" => kit_files) + "
+")
     end
   end
 end
