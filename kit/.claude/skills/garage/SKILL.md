@@ -172,7 +172,7 @@ to retry it, delete `garage/jobs/<id>`.
 
 ## /garage setup
 
-Adapt a fresh install (from the Kit's `bin/install`) to this Project. Look
+Adapt a fresh install (from `garage-kit install`) to this Project. Look
 things up; ask the user only what the repo can't tell you.
 
 1. **`garage/checks.sh`**: replace its placeholder with the Project's real

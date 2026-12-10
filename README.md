@@ -32,11 +32,28 @@ in-project or alongside; both have the same layout (`garage/` and `.claude/` at
 its root) and you run `claude` in the Installation. See
 [ADR 0003](docs/adr/0003-alongside-installation.md).
 
+The Kit is the `garage-kit` gem. Build and install it from this checkout:
+
+```bash
+gem build garage-kit.gemspec && gem install ./garage-kit-0.1.0.gem
+```
+
+Or use it from a git checkout through a Gemfile (`bundle exec garage-kit ...`):
+
+```ruby
+gem "garage-kit", path: "../garage"
+```
+
+Commands: `garage-kit install [--project PATH] [DIR]`, `garage-kit update
+[--force] [DIR]`, `garage-kit version`, `garage-kit help`. `DIR` defaults to the
+current folder. The Kit version is recorded in `garage/.kit-version`. See
+[ADR 0004](docs/adr/0004-distribute-the-kit-as-a-gem.md).
+
 **In-project**: the Installation is the Project's own root, and its garage
 files are committed with the Project's code.
 
 ```bash
-bin/install ~/Projects/my-app          # copy the Kit, write starter files, create labels
+garage-kit install ~/Projects/my-app   # copy the Kit, write starter files, create labels
 cd ~/Projects/my-app && claude         # then, in Claude Code:
 /garage setup                         # fill checks.sh and project.md, verify, commit
 ```
@@ -46,11 +63,11 @@ Push the install to the default branch before the first run: Jobs branch from
 
 **Alongside**: the Installation is a separate folder; the Project holds none of
 the garage's files. Say where the Project is with `--project` and where the
-Installation goes with `--installation` (created if missing; without it, the
-current directory):
+Installation goes with `[DIR]` (created if missing; without it, the current
+directory):
 
 ```bash
-~/Projects/garage/bin/install --project ~/Projects/my-app --installation ~/Projects/my-app-garage
+garage-kit install --project ~/Projects/my-app ~/Projects/my-app-garage
 cd ~/Projects/my-app-garage && claude    # then: /garage setup
 ```
 
@@ -66,7 +83,7 @@ only the Garage files live in the Installation. Keep one Installation per
 Project (not enforced).
 
 **Improve the Kit with itself**: install an alongside Installation for this
-repo, edit the Kit here, and run `bin/install --update` in the Installation when
+repo, edit the Kit here, and run `garage-kit update` in the Installation when
 done. The garage that builds the Kit runs a copy of it, never the files being
 edited, and the Installation's own git repo makes a bad update easy to revert.
 
@@ -98,13 +115,14 @@ earlier versions stay in `garage/jobs/<id>/` as `issue-v<k>.md`.
 ## Update
 
 ```bash
-bin/install --update ~/Projects/my-app   # an Installation, by path
-cd ~/Projects/my-app-garage && ~/Projects/garage/bin/install --update   # the current directory
+garage-kit update ~/Projects/my-app   # an Installation, by path [DIR]
+cd ~/Projects/my-app-garage && garage-kit update   # the current directory
 ```
 
 Overwrites the Kit-owned files (skills, agents, `garage/bin`, `garage/lib`),
 adds new settings to `garage/config.json` with their defaults, and records the
-Kit commit in `garage/.kit-version`. It never touches `garage/checks.sh`,
+Kit version in `garage/.kit-version`. `update` refuses a downgrade (an Installation recorded
+with a newer Kit version than the one you run) unless you pass `--force`. It never touches `garage/checks.sh`,
 `garage/project.md` or your config values, and leaves the changes uncommitted
 for you to review (the status shown is the Installation's). An alongside
 Installation also gets its labels from `project` in its config, and the

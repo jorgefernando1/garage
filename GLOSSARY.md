@@ -7,8 +7,12 @@ A kit that turns rough ideas into shaped GitHub issues, and labeled issues into 
 ### Setup
 
 **Kit**:
-This repository: the garage's skill, agents, scripts and install guide, copied into each Installation.
+This repository: the garage's skill, agents, scripts and install guide, copied into each Installation. It is distributed as a gem, installed with `garage-kit install`.
 _Avoid_: Template, starter, framework
+
+**Kit version**:
+The version number the Kit's gem carries, recorded in an Installation's `garage/.kit-version` so `garage-kit update` can tell what it holds.
+_Avoid_: Release, build
 
 **Project**:
 The repository whose issues the garage works on and whose code its Jobs change.
