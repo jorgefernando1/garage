@@ -35,7 +35,7 @@ its root) and you run `claude` in the Installation. See
 The Kit is the `garage-kit` gem. Build and install it from this checkout:
 
 ```bash
-gem build garage-kit.gemspec && gem install ./garage-kit-0.1.0.gem
+gem build garage-kit.gemspec && gem install ./garage-kit-*.gem
 ```
 
 Or use it from a git checkout through a Gemfile (`bundle exec garage-kit ...`):
