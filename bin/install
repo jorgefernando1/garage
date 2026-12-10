@@ -1,20 +1,40 @@
 #!/usr/bin/env ruby
-# Install the Kit into a Project, or update a Project's Kit-owned files.
+# Install the Kit as an Installation for a Project, or update an Installation's Kit-owned files.
 #
 # Usage:
-#   bin/install <project-path>            copy the Kit, write the Project's starter files, create labels
-#   bin/install --update <project-path>   overwrite Kit-owned files, add new config keys, leave changes uncommitted
+#   bin/install <project-path>                in-project: copy the Kit into the Project, write starter files, create labels
+#   bin/install --project <project-path>      alongside: run from inside a separate Installation folder; installs into the
+#                                             current directory, sets `project` in garage/config.json, creates labels on the
+#                                             Project's repo, appends /.worktrees/ to the Project's .gitignore (uncommitted),
+#                                             and git-inits the folder with a first commit unless it is already a repo
+#   bin/install --update [<installation>]     overwrite Kit-owned files, add new config keys, leave changes uncommitted;
+#                                             without a path, update the current directory
 
 require_relative "../lib/installer"
 
 args = ARGV.dup
 update = args.delete("--update")
-if args.size != 1
+if (i = args.index("--project"))
+  alongside = args[i + 1]
+  args.slice!(i, 2)
+end
+
+usage_ok = if alongside then !update && args.empty?
+           elsif update then args.size <= 1
+           else args.size == 1
+           end
+unless usage_ok
   warn File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join
   exit 2
 end
 
-installer = Kit::Installer.new(kit_root: File.expand_path("..", __dir__), project: args[0])
+kit_root = File.expand_path("..", __dir__)
+installer =
+  if alongside
+    Kit::Installer.new(kit_root: kit_root, installation: Dir.pwd, project: alongside)
+  else
+    Kit::Installer.new(kit_root: kit_root, project: args[0] || Dir.pwd)
+  end
 begin
   update ? installer.update : installer.install
   puts installer.log
