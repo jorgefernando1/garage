@@ -24,10 +24,16 @@ flowchart LR
 
 Words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
-## Install into a Project
+## Install
 
 Needs Ruby 3.2+ (stdlib only), `git`, an authenticated `gh` with write access to
-the Project's GitHub repo, and Claude Code.
+the Project's GitHub repo, and Claude Code. An **Installation** is either
+in-project or alongside; both have the same layout (`garage/` and `.claude/` at
+its root) and you run `claude` in the Installation. See
+[ADR 0003](docs/adr/0003-alongside-installation.md).
+
+**In-project**: the Installation is the Project's own root, and its garage
+files are committed with the Project's code.
 
 ```bash
 bin/install ~/Projects/my-app          # copy the Kit, write starter files, create labels
@@ -37,6 +43,31 @@ cd ~/Projects/my-app && claude         # then, in Claude Code:
 
 Push the install to the default branch before the first run: Jobs branch from
 `origin/<base_branch>`.
+
+**Alongside**: the Installation is a separate folder; the Project holds none of
+the garage's files. Create the folder, then run the installer from inside it:
+
+```bash
+mkdir ~/Projects/my-app-garage && cd ~/Projects/my-app-garage
+~/Projects/garage/bin/install --project ~/Projects/my-app   # installs into the current directory
+claude                                                      # then: /garage setup
+```
+
+It refuses a folder that already has a `garage/` (or any clashing file) and the
+Kit repo itself. It sets `project` in `garage/config.json`, takes `base_branch`
+from the Project's default branch, creates the labels on the Project's repo,
+runs `git init` with a first commit if the folder is not yet a git repo, and
+ignores `/garage/jobs/` there. In the Project it only appends `/.worktrees/` to
+`.gitignore` if the line is missing, **uncommitted**: commit it yourself. It
+never commits or pushes in the Project. Branches, worktrees
+(`<project>/.worktrees/<id>`), commits and PRs stay in the Project's repo;
+only the Garage files live in the Installation. Keep one Installation per
+Project (not enforced).
+
+**Improve the Kit with itself**: install an alongside Installation for this
+repo, edit the Kit here, and run `bin/install --update` in the Installation when
+done. The garage that builds the Kit runs a copy of it, never the files being
+edited, and the Installation's own git repo makes a bad update easy to revert.
 
 ## Use it
 
@@ -63,30 +94,35 @@ agents as "Operator feedback via /garage", and the Job goes back to intake.
 After such a rework intake rewrites the issue body (the **Reshaped issue**); the
 earlier versions stay in `garage/jobs/<id>/` as `issue-v<k>.md`.
 
-## Update a Project
+## Update
 
 ```bash
-bin/install --update ~/Projects/my-app
+bin/install --update ~/Projects/my-app   # an Installation, by path
+cd ~/Projects/my-app-garage && ~/Projects/garage/bin/install --update   # the current directory
 ```
 
 Overwrites the Kit-owned files (skills, agents, `garage/bin`, `garage/lib`),
 adds new settings to `garage/config.json` with their defaults, and records the
 Kit commit in `garage/.kit-version`. It never touches `garage/checks.sh`,
 `garage/project.md` or your config values, and leaves the changes uncommitted
-for you to review. Put Project-specific knowledge in `garage/project.md`, never
+for you to review (the status shown is the Installation's). An alongside
+Installation also gets its labels from `project` in its config, and the
+Project's `.gitignore` gets the `/.worktrees/` line if it is missing, again
+uncommitted. Put Project-specific knowledge in `garage/project.md`, never
 in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md).
 
 ## Configure
 
-`garage/config.json` in the Project. Defaults:
+`garage/config.json` in the Installation. Defaults:
 
 | Setting | Default |
 |---|---|
+| `project` | `..`: the Project checkout, absolute or relative to the `garage/` folder. An alongside install writes `../../<name>` for a sibling Project, else an absolute path |
 | `models` | intake, spec-writer, builder: `sonnet` |
 | `reviewers.code` | always; `haiku` for low risk, `sonnet` for medium and high |
 | `reviewers.security` | when intake flags `security`; `sonnet` |
 | `max_rounds` | 3 |
-| `protected_paths` | `garage/checks.sh`, `garage/config.json` |
+| `protected_paths` | `garage/checks.sh`, `garage/config.json` (never matches in an alongside Installation: the Gate lives outside the Project's repo) |
 | `bot` | unset, meaning the garage acts as the `gh` login; otherwise the separate account it acts as, never trusted |
 | `operators` | unset, meaning the `gh` login; logins whose comments and PR reviews count |
 
@@ -122,7 +158,7 @@ your words from `/garage feedback`: see [ADR 0002](docs/adr/0002-trust-from-conf
 ## Dashboard
 
 `garage/dashboard.html` shows the Jobs as a read-only board, one column per
-stage, refreshed every 5 seconds. Serve `garage/` from the Project root with
+stage, refreshed every 5 seconds. Serve `garage/` from the Installation root with
 Python 3, then open http://localhost:8000/dashboard.html:
 
 ```bash
@@ -132,7 +168,7 @@ cd garage && python3 -m http.server 8000 --bind 127.0.0.1
 ## Layout
 
 ```
-kit/        Kit-owned files, copied into each Project at the same paths
+kit/        Kit-owned files, copied into each Installation at the same paths
 project/    Project-owned starter files, written once at install
 lib/        the installer and the dummy-Project tooling (dev.rb)
 dummy/      fixture for bin/dev: a tiny app, its checks, and the scenarios
@@ -140,6 +176,16 @@ docs/adr/   decisions worth keeping
 bin/        install, test, dev
 test/       Minitest; bin/test runs it
 ```
+
+An Installation has the same shape in both kinds:
+
+```
+<installation>/garage/        config.json, project.md, checks.sh, bin/, lib/, jobs/ (ignored)
+<installation>/.claude/       the skill and agents
+<project>/.worktrees/<id>/    one worktree per Job, in the Project's repo (ignored there)
+```
+
+For an in-project Installation `<installation>` and `<project>` are the same folder.
 
 ## Develop
 
@@ -153,7 +199,7 @@ The tests drive the real scripts against temporary git repos with a fake GitHub.
 
 `bin/test` covers the Ruby scripts. The skills and agents
 (`kit/.claude/skills/garage/SKILL.md`, `kit/.claude/agents/*.md`) only run in a
-real Claude Code session inside an installed Project, so `bin/dev` builds a
+real Claude Code session inside an Installation, so `bin/dev` builds a
 throwaway one for you. All edits happen in this repo: the installation is a
 build output, never edited and never copied back.
 
