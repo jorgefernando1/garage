@@ -17,3 +17,6 @@ Closes #<issue>
 
 ## Acceptance criteria
 <!-- The spec's acceptance criteria, each marked pass or fail. -->
+
+## Not covered
+<!-- Issue requirements this PR does not meet and where they will be finished, or "None." when complete. -->

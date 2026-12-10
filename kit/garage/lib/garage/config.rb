@@ -34,6 +34,11 @@ module Garage
           "when" => "security",
           "enabled" => true,
           "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
+        },
+        "adversarial" => {
+          "when" => "always",
+          "enabled" => false,
+          "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
         }
       },
       "protected_paths" => ["garage/checks.sh", "garage/config.json"],

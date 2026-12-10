@@ -31,7 +31,7 @@ intake        → ACCEPT | NEEDS-INFO (questions on the issue) | REJECT
 spec-writer   → spec.md
 builder       → commits, pushes, a draft PR "Closes #n", build.md
 gate (script) → garage/checks.sh; FAIL → next Round, no reviews
-reviewers     → code always, security when intake flags it; CHANGES → next Round
+reviewers     → code always, security when intake flags it, adversarial always (optional, off by default); CHANGES → next Round
 handover      → PR ready, summary comment, issue labeled garage:review-me
 the user      → merges the PR, or reviews it and the garage runs another Round
 ```
