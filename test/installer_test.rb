@@ -95,6 +95,24 @@ class InstallerTest < Minitest::Test
     assert(u.log.any? { |l| l.include?("garage/config.json: labels") })
   end
 
+  def test_a_fresh_install_enables_the_default_reviewers
+    installer.install
+    reviewers = JSON.parse(read("garage/config.json"))["reviewers"]
+    assert_equal [true, true], [reviewers["code"]["enabled"], reviewers["security"]["enabled"]]
+  end
+
+  def test_update_adds_a_missing_reviewer_disabled_and_keeps_existing_ones
+    installer.install
+    code = { "when" => "always", "models" => { "low" => "haiku" } }
+    File.write(File.join(@project, "garage/config.json"), JSON.generate("reviewers" => { "code" => code }))
+    u = installer
+    u.update
+    reviewers = JSON.parse(read("garage/config.json"))["reviewers"]
+    assert_equal code, reviewers["code"]
+    assert_equal false, reviewers["security"]["enabled"]
+    assert(u.log.any? { |l| l.include?("reviewers.security") })
+  end
+
   def set_recorded(**changes)
     version = JSON.parse(read("garage/.kit-version"))
     version.delete("version") if changes.delete(:drop)

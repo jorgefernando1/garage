@@ -15,7 +15,7 @@ module Garage
     "needs-info" => %w[intake rejected],
     "spec" => %w[build],
     "build" => %w[gate needs-human],
-    "gate" => %w[review build needs-human],
+    "gate" => %w[review handed-over build needs-human],
     "review" => %w[handed-over build needs-human],
     "handed-over" => %w[build rejected],
     "needs-human" => %w[build rejected]
@@ -307,6 +307,7 @@ module Garage
       raise Refused, "intake.md RISK #{risk.inspect} isn't one of #{RISKS.join(', ')}" unless RISKS.include?(risk)
       surfaces = job["intake"]["surfaces"]
       job["reviewers"] = config["reviewers"]
+                         .reject { |_, r| r["enabled"] == false }
                          .select { |_, r| r["when"] == "always" || surfaces.include?(r["when"]) }
                          .to_h { |name, r| [name, r["models"].fetch(risk) { raise Refused, "reviewer #{name} has no model for risk #{risk}" }] }
     end
@@ -361,8 +362,14 @@ module Garage
       raise Refused, "run the gate first: garage/bin/gate #{job['id']}" unless File.exist?(checks)
       h = Files.header(checks)
       raise Refused, "checks.md was written for another commit; run the gate again" unless h["COMMIT"] == git(job, "rev-parse", "HEAD").out.strip
-      if stage == "review"
+      if %w[review handed-over].include?(stage)
         raise Refused, "the gate didn't pass" unless h["GATE"] == "PASS"
+        if stage == "handed-over"
+          raise Refused, "reviewers are enabled for this Job; advance to review" unless job["reviewers"].empty?
+          job["reviews"] = {}
+          return
+        end
+        raise Refused, "no reviewer is enabled for this Job; advance to handed-over" if job["reviewers"].empty?
         job["reviews"] = job["reviewers"].keys.to_h { |r| [r, "pending"] }
         return
       end
@@ -436,18 +443,17 @@ module Garage
       job["handed_over_at"] = now
       summary = Files.section(path(job, "build.md"), "Summary") || "(build.md has no Summary)"
       reviews = job["reviews"].map { |r, v| "- #{r}: #{v} (round-#{job['round']}/review-#{r}.md)" }.join("\n")
+      verdict = job["reviews"].empty? ? "the gate passed. No reviewers ran: none is enabled for this Job." : "the gate passed and every review passed."
+      reviews_block = job["reviews"].empty? ? "" : "**Reviews**\n#{reviews}\n\n"
       github.pr_ready(job["pr"]) if github.pr_draft?(job["pr"])
       comment("pr", job["pr"], <<~MD)
         ### Garage: ready for your review
 
-        Round #{job['round']}: the gate passed and every review passed.
+        Round #{job['round']}: #{verdict}
 
         #{summary}
 
-        **Reviews**
-        #{reviews}
-
-        Merge this PR to accept it. To ask for changes, submit a PR review (a "Comment" review works on your own PR), then run `/garage run`.
+        #{reviews_block}Merge this PR to accept it. To ask for changes, submit a PR review (a "Comment" review works on your own PR), then run `/garage run`.
       MD
       github.edit_labels("issue", job["issue"], add: [labels["review_me"]])
     end

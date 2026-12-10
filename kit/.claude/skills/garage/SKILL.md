@@ -106,7 +106,9 @@ By the first line of `build.md`:
 - `STATUS: BLOCKED`: `garage/bin/job advance <id> needs-human`.
 
 **gate.** `garage/bin/gate <id>` prints `GATE: PASS` or `GATE: FAIL`.
-- PASS: `garage/bin/job advance <id> review`, go to **review**.
+- PASS: if `job.json` `reviewers` is empty, `garage/bin/job advance <id>
+  handed-over` and tell the user the PR is ready (no reviewers ran). Otherwise
+  `garage/bin/job advance <id> review`, go to **review**.
 - FAIL: `garage/bin/job advance <id> build` (or `needs-human` when it refuses
   because this was the last Round), and go to **build**.
 

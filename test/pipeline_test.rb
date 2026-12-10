@@ -70,6 +70,52 @@ class PipelineTest < Minitest::Test
     assert_equal({ "code" => "haiku" }, move(id, "spec")["reviewers"])
   end
 
+  def test_a_disabled_reviewer_is_skipped_even_when_its_surface_matches
+    File.write(File.join(@root, "garage", "config.json"),
+               JSON.generate("reviewers" => { "code" => { "when" => "always", "enabled" => true, "models" => { "high" => "sonnet" } },
+                                              "security" => { "when" => "security", "enabled" => false, "models" => { "high" => "sonnet" } } }))
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
+    id = job_at("intake")
+    intake(id, risk: "high", surfaces: "security")
+    assert_equal({ "code" => "sonnet" }, move(id, "spec")["reviewers"])
+  end
+
+  def test_a_reviewer_without_enabled_counts_as_on
+    File.write(File.join(@root, "garage", "config.json"),
+               JSON.generate("reviewers" => { "security" => { "when" => "security", "models" => { "high" => "sonnet" } } }))
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
+    id = job_at("intake")
+    intake(id, risk: "high", surfaces: "security")
+    assert_equal({ "security" => "sonnet" }, move(id, "spec")["reviewers"])
+  end
+
+  def test_a_routed_job_keeps_its_reviewers_when_config_changes
+    id = job_at("spec")
+    File.write(File.join(@root, "garage", "config.json"),
+               JSON.generate("reviewers" => { "code" => { "when" => "always", "enabled" => false, "models" => {} } }))
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
+    assert_equal({ "code" => "haiku" }, @pipeline.load(id)["reviewers"])
+  end
+
+  def test_a_job_with_no_reviewers_goes_from_the_gate_to_handover
+    File.write(File.join(@root, "garage", "config.json"),
+               JSON.generate("reviewers" => { "code" => { "when" => "always", "enabled" => false, "models" => { "low" => "haiku" } } }))
+    @pipeline = Garage::Pipeline.new(root: @root, github: @gh)
+    id = job_at("gate")
+    gate(id)
+    assert_refused(/handed-over/) { move(id, "review") }
+    j = move(id, "handed-over")
+    assert_equal({}, j["reviews"])
+    assert_match(/No reviewers ran/, @gh.comments_on("pr", 7).last)
+    refute_match(/\*\*Reviews\*\*/, @gh.comments_on("pr", 7).last)
+  end
+
+  def test_a_job_with_reviewers_cannot_skip_review
+    id = job_at("gate")
+    gate(id)
+    assert_refused(/advance to review/) { move(id, "handed-over") }
+  end
+
   def test_the_move_must_match_intakes_decision
     id = job_at("intake")
     intake(id, decision: "REJECT")

@@ -138,14 +138,18 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 |---|---|
 | `project` | `..`: the Project checkout, absolute or relative to the `garage/` folder. An alongside install writes `../../<name>` for a sibling Project, else an absolute path |
 | `models` | intake, spec-writer, builder: `sonnet` |
-| `reviewers.code` | always; `haiku` for low risk, `sonnet` for medium and high |
-| `reviewers.security` | when intake flags `security`; `sonnet` |
+| `reviewers.code` | enabled; always; `haiku` for low risk, `sonnet` for medium and high |
+| `reviewers.security` | enabled; when intake flags `security`; `sonnet` |
 | `max_rounds` | 3 |
 | `protected_paths` | `garage/checks.sh`, `garage/config.json` (never matches in an alongside Installation: the Gate lives outside the Project's repo) |
 | `bot` | unset, meaning the garage acts as the `gh` login; otherwise the separate account it acts as, never trusted |
 | `operators` | unset, meaning the `gh` login; logins whose comments and PR reviews count |
 
-`reviewers` is replaced as a whole, so removing one sticks. A new reviewer
+`reviewers` is replaced as a whole. Each entry takes `"enabled": true|false`
+(missing means true). Switching a reviewer off is `enabled: false`;
+`garage-kit update` adds new Kit reviewers as disabled and never changes
+entries you have. Changing `enabled` affects only Jobs routed afterwards. With
+none enabled, Jobs go from a passing gate to handover. A new reviewer
 needs a `.claude/agents/reviewer-<name>.md` and a `when` that is `always` or a
 surface intake can flag.
 

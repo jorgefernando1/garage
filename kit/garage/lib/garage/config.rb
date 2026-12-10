@@ -22,14 +22,17 @@ module Garage
         "builder" => "sonnet"
       },
       # Which reviewers a Job gets. `when` is `always` or a surface intake can
-      # flag; `models` maps intake's risk to the reviewer's model.
+      # flag; `models` maps intake's risk to the reviewer's model. `enabled`
+      # false skips it; a missing `enabled` means true.
       "reviewers" => {
         "code" => {
           "when" => "always",
+          "enabled" => true,
           "models" => { "low" => "haiku", "medium" => "sonnet", "high" => "sonnet" }
         },
         "security" => {
           "when" => "security",
+          "enabled" => true,
           "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
         }
       },
@@ -44,7 +47,8 @@ module Garage
       "project" => ".."
     }.freeze
 
-    # Settings a Project replaces as a whole: removing a reviewer must stick.
+    # Settings a Project replaces as a whole: its entries are its own. To switch a
+    # reviewer off, set `enabled` to false.
     WHOLE = %w[reviewers].freeze
 
     LABEL_STYLES = {
@@ -75,7 +79,7 @@ module Garage
     end
 
     # Returns [config with missing default keys added, dotted paths of the added keys].
-    # Existing values are never changed.
+    # Existing values are never changed. Missing reviewers are added disabled.
     def self.add_missing(config, defaults = DEFAULTS, path = nil)
       added = []
       result = config.dup
@@ -84,6 +88,13 @@ module Garage
         if !result.key?(key)
           result[key] = value
           added << key_path
+        elsif key_path == "reviewers" && result[key].is_a?(Hash)
+          result[key] = result[key].dup
+          value.each do |name, reviewer|
+            next if result[key].key?(name)
+            result[key][name] = reviewer.merge("enabled" => false)
+            added << "reviewers.#{name}"
+          end
         elsif value.is_a?(Hash) && result[key].is_a?(Hash) && !WHOLE.include?(key_path)
           result[key], nested = add_missing(result[key], value, key_path)
           added.concat(nested)
