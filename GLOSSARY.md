@@ -11,8 +11,12 @@ This repository: the garage's skill, agents, scripts and install guide, copied i
 _Avoid_: Template, starter, framework
 
 **Kit version**:
-The version number the Kit's gem carries, recorded in an Installation's `garage/.kit-version` so `garage-kit update` can tell what it holds.
-_Avoid_: Release, build
+The version number the Kit's gem carries, recorded in an Installation's `garage/.kit-version` so `garage-kit update` can tell what it holds. Raised by a **Release**.
+_Avoid_: Release (for the number; see **Release**), build
+
+**Release**:
+The act of cutting a new Kit version: raising the **Kit version**, committing it and tagging it `vX`, as `bin/release bump` does. It does not include pushing or publishing.
+_Avoid_: Publish, ship
 
 **Project**:
 The repository whose issues the garage works on and whose code its Jobs change.
