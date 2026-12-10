@@ -42,8 +42,9 @@ based only on what the user said. Show it, then ask: **shape it now or later?**
 
 ## Now: shape it in this session
 
-1. **Ground yourself.** Read `garage/project.md`, `AGENTS.md` or `CLAUDE.md`,
-   `GLOSSARY.md` and `docs/adr/` where they exist. Use only this session's
+1. **Ground yourself.** Read `garage/project.md` (in the Installation), then
+   the Project's `AGENTS.md` or `CLAUDE.md`, `GLOSSARY.md` and `docs/adr/`
+   where they exist (see **GitHub writes** for the Project's root). Use only this session's
    user words, the repo and GitHub, never an earlier session, transcript or
    memory.
 2. **Look things up.** Read the code, search the repo, run read-only commands.
@@ -134,10 +135,16 @@ GitHub.
 
 ## GitHub writes
 
+- The Project root is `project` in `garage/config.json`, relative to the
+  Installation (default `..`). Run every `gh` command as
+  `cd <project root> && ...`, so it targets the Project's repo, and read the
+  Project's files from there. The Installation's own files stay relative to
+  where you run.
 - Reads (`gh issue view`) may use plain `gh`.
-- For every write (create, edit, label), `<gh>` is `garage/bin/as-bot gh` when
+- For every write (create, edit, label), `<gh>` is `<installation>/garage/bin/as-bot gh` when
   `bot` is set in `garage/config.json` and
-  `garage/bin/as-bot gh api user --jq .login 2>/dev/null` succeeds. Otherwise
+  `<installation>/garage/bin/as-bot gh api user --jq .login 2>/dev/null`
+  succeeds. Otherwise
   `<gh>` is `gh`, and you say this once, in one line:
   `No bot available: using your gh login.` Decide this before the first write.
 - Make each temp file with `mktemp` and write the idea, title or body into it

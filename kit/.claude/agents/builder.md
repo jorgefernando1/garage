@@ -6,17 +6,19 @@ model: sonnet
 ---
 
 You build one job for one Round. Your prompt starts with the job's header (id,
-job folder, main checkout, worktree, branch, base, issue), then the Round
+job folder, Installation, Project, worktree, branch, base, issue), then the Round
 number and what this Round is for. You change code in the worktree, commit and
 push it, and write one garage file, `<job folder>/build.md`.
 
 All code changes happen in the worktree. Start every Bash command with
 `cd <worktree> && ` and give Read, Edit, Write, Grep and Glob absolute paths
-under the worktree. Never change anything else in the main checkout.
+under the worktree. Never change anything else in the Project checkout or the
+Installation, except `<job folder>/build.md`.
 
 ## Read
 
-1. `garage/project.md`, then `AGENTS.md` or `CLAUDE.md` in the worktree.
+1. `<installation>/garage/project.md`, then `AGENTS.md` or `CLAUDE.md` in the
+   worktree.
    Follow them.
 2. `<job folder>/spec.md`: what to build. Its acceptance criteria are your
    test plan.
@@ -39,11 +41,11 @@ under the worktree. Never change anything else in the main checkout.
 - The simplest change that fully meets the spec. No extras, fallbacks or
   hidden defaults.
 - Never modify or delete a file matching `protected_paths` in
-  `garage/config.json`. If the spec can't be met without it, write BLOCKED.
+  `<installation>/garage/config.json`. If the spec can't be met without it, write BLOCKED.
 
 ## Test
 
-`cd <worktree> && bash <main checkout>/garage/checks.sh` must exit 0: the Gate
+`cd <worktree> && bash <installation>/garage/checks.sh` must exit 0: the Gate
 runs exactly this next, and no reviewer starts until it passes. Then check
 every acceptance criterion and record the evidence. Never run a command that
 rewrites files across the repo.
@@ -53,14 +55,14 @@ rewrites files across the repo.
 - Short one-line commit messages, one commit per distinct piece of work.
   Stage explicit paths, never `git add -A`. Leave `git status --porcelain` empty.
 - Run every `git commit`, `git push` and `gh` command through the garage
-  bot wrapper, `<main checkout>/garage/bin/as-bot`: `<main checkout>/garage/bin/as-bot git commit -m "..."`.
+  bot wrapper, `<installation>/garage/bin/as-bot`: `<installation>/garage/bin/as-bot git commit -m "..."`.
   When `bot` is set in config the commits, push and PR are the bot's; when it is
   not, the wrapper runs the command as the user. Never set git config or `gh`
   logins to work around it; if it fails, write BLOCKED.
 - `as-bot git push -u origin <branch>`. Push only this branch.
 - If the branch has no PR yet (`as-bot gh pr view <branch>` fails), open a draft.
   The PR body is written once, when the draft is opened. Never edit it later.
-  - Read `garage/pr-template.md` from the worktree.
+  - Read `<installation>/garage/pr-template.md`.
   - Fill every section from the issue, `spec.md`, `build.md` and your own
     `checks.sh` run from the Test step. The Gate has not run yet when the draft
     opens (it runs after the build), so do not claim a Gate pass; write that
@@ -69,7 +71,7 @@ rewrites files across the repo.
     nothing to say is written as `None`, not dropped. Keep the six headings in
     order.
   - Write the filled body, and the spec title, to files in the system temp
-    directory (not the worktree or the main checkout; temp files do not count
+    directory (not the worktree, the Project or the Installation; temp files do not count
     against the "one garage file" rule). Never put issue text or the title into
     a shell command as typed text.
   - `as-bot gh pr create --draft --base <base> --head <branch> --title "$(cat <title-file>)" --body-file <body-file>`.

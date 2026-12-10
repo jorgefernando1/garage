@@ -24,7 +24,9 @@ def usage
 end
 
 def main(argv)
-  pipeline = Garage::Pipeline.new(root: ROOT, github: Garage::GitHub.new(ROOT))
+  # Garage files are under ROOT (the Installation); git and gh run in the Project.
+  github = Garage::GitHub.new(Garage::Config.project_root(ROOT))
+  pipeline = Garage::Pipeline.new(root: ROOT, github: github)
   cmd, *args = argv
   case [cmd, args.size]
   in ["queue", 0]

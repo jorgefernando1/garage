@@ -4,7 +4,7 @@
 # Usage:
 #   gate <job>    write round-N/checks.md and checks.log; exit 0 on PASS, 1 on FAIL
 #
-# It runs the main checkout's garage/checks.sh inside the job's worktree, and
+# It runs the Installation's garage/checks.sh inside the job's worktree, and
 # fails a branch that modifies or deletes a file matching `protected_paths`.
 
 require_relative "../lib/garage"

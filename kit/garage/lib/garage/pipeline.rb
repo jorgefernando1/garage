@@ -31,12 +31,16 @@ module Garage
   # GitHub side effects that belong to a move (comments, labels, the worktree,
   # the PR's draft state) happen here too, so the orchestrator never improvises them.
   class Pipeline
-    attr_reader :root, :config, :github
+    # `root` is the Installation (it holds the garage files); `project_root` is
+    # the Project checkout, where git, worktrees and `gh` run. They are the same
+    # folder for an in-project Installation.
+    attr_reader :root, :project_root, :config, :github
 
     def initialize(root:, github:, config: nil, clock: -> { Time.now.utc })
       @root = File.expand_path(root)
       @github = github
       @config = config || Config.load(File.join(@root, "garage", "config.json"))
+      @project_root = Config.project_root(@root, @config)
       @clock = clock
     end
 
@@ -94,7 +98,7 @@ module Garage
         "id" => id, "issue" => issue["number"], "title" => issue["title"], "issue_url" => issue["url"],
         "pr" => nil, "pr_url" => nil,
         "branch" => "garage/#{id}",
-        "worktree" => File.join(root, ".worktrees", id),
+        "worktree" => File.join(project_root, ".worktrees", id),
         "stage" => "intake", "round" => 0, "round_limit" => config["max_rounds"],
         "models" => config["models"].dup, "reviewers" => nil,
         "intake" => nil, "gate" => nil, "reviews" => {},
@@ -108,7 +112,7 @@ module Garage
 
     # The line every agent prompt starts with.
     def prompt_header(job)
-      "Job: #{job['id']}. Job folder: #{job_dir(job['id'])}/. Main checkout: #{root}. " \
+      "Job: #{job['id']}. Job folder: #{job_dir(job['id'])}/. Installation: #{root}. Project: #{project_root}. " \
         "Worktree: #{job['worktree']}. Branch: #{job['branch']}. Base: origin/#{base}. Issue: ##{job['issue']}."
     end
 
@@ -259,7 +263,7 @@ module Garage
     end
 
     def git(job, *args, check: true) = Shell.run("git", *args, cwd: job["worktree"], check: check)
-    def main_git(*args, check: true) = Shell.run("git", *args, cwd: root, check: check)
+    def main_git(*args, check: true) = Shell.run("git", *args, cwd: project_root, check: check)
 
     def comment(kind, number, body) = github.comment(kind, number, "#{MARKER}\n#{body}")
 

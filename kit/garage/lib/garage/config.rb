@@ -1,7 +1,7 @@
 require "json"
 
 module Garage
-  # garage/config.json holds the Project's settings. DEFAULTS has every
+  # garage/config.json holds the Installation's settings. DEFAULTS has every
   # setting the Kit knows about: a missing key falls back to its default, and
   # `bin/install --update` writes new keys into the Project's file.
   module Config
@@ -37,7 +37,11 @@ module Garage
       # The GitHub login the garage acts as. Nil means not set.
       "bot" => nil,
       # Logins whose comments and PR reviews the garage trusts. Nil means the `gh` login.
-      "operators" => nil
+      "operators" => nil,
+      # The Project checkout: absolute, or relative to the garage/ folder that
+      # holds this file. `..` is an in-project Installation; an alongside one
+      # points elsewhere.
+      "project" => ".."
     }.freeze
 
     # Settings a Project replaces as a whole: removing a reviewer must stick.
@@ -55,6 +59,12 @@ module Garage
     def self.load(path)
       project = File.exist?(path) ? JSON.parse(File.read(path)) : {}
       deep_merge(DEFAULTS, project)
+    end
+
+    # The Project checkout of the Installation at `root` (the folder holding garage/).
+    def self.project_root(root, config = nil)
+      config ||= load(File.join(root, "garage", "config.json"))
+      File.expand_path(config["project"], File.join(File.expand_path(root), "garage"))
     end
 
     def self.deep_merge(base, override, path = nil)

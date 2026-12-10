@@ -3,8 +3,8 @@ require_relative "config"
 require_relative "shell"
 
 module Garage
-  # Does a job's branch pass the Project's checks? Runs the main checkout's
-  # garage/checks.sh inside the job's worktree, so a branch can't change the
+  # Does a job's branch pass the Project's checks? Runs the Installation's
+  # garage/checks.sh inside the job's worktree (in the Project), so a branch can't change the
   # checks it is judged by, and fails a branch that modifies or deletes a file
   # matching `protected_paths` (fnmatch patterns where `*` also matches `/`).
   class Gate

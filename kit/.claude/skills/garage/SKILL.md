@@ -41,8 +41,10 @@ fails, `garage/bin/job advance` sends it to `needs-human`.
 
 ## Files
 
-`<repo>` is the main checkout. It stays the user's: nothing changes it except
-the scripts.
+You run in the Installation, so these garage paths are relative to it. The
+Project checkout is `project` in `garage/config.json` (default `..`: the
+Installation is the Project). It stays the user's: nothing changes it except
+the scripts and the builder. Read the Project's `AGENTS.md`/`CLAUDE.md` there.
 
 ```
 garage/config.json            models, reviewers, max_rounds, labels, protected_paths
@@ -54,7 +56,7 @@ garage/jobs/<id>/issue.md     the issue, quoted as data
 garage/jobs/<id>/intake.md, spec.md, build.md, needs-human.md, feedback-<k>.md
 garage/jobs/<id>/issue-v<k>.md, intake-<k>.md   the issue body before and after a reshape; intake's questions
 garage/jobs/<id>/round-<N>/checks.md, review-<r>.md
-.worktrees/<id>/               the Job's worktree, on branch garage/<id>
+.worktrees/<id>/               the Job's worktree in the Project, on branch garage/<id>
 ```
 
 Read agents' files by their first line (`head -1`) only, except to answer a
@@ -174,7 +176,7 @@ Adapt a fresh install (from the Kit's `bin/install`) to this Project. Look
 things up; ask the user only what the repo can't tell you.
 
 1. **`garage/checks.sh`**: replace its placeholder with the Project's real
-   checks, found in `AGENTS.md`, `CLAUDE.md`, `Makefile`, `Gemfile`/`bin/`,
+   checks, found in the Project's `AGENTS.md`, `CLAUDE.md`, `Makefile`, `Gemfile`/`bin/`,
    `package.json`, `pyproject.toml` and CI config: dependency install if a
    fresh worktree needs it, then lint, typecheck, tests, build. Non-interactive,
    no `--fix` or snapshot updates, non-zero exit on any failure. Keep
@@ -182,8 +184,9 @@ things up; ask the user only what the repo can't tell you.
 2. **`garage/project.md`**: fill every section from the code and docs. Show
    the user and ask them to correct it.
 3. **`garage/config.json`**: check `base_branch` is the default branch
-   (`gh repo view --json defaultBranchRef`). Leave the rest unless the user asks.
-4. **`AGENTS.md` or `CLAUDE.md`** (whichever exists; create `AGENTS.md` if
+   (`gh repo view --json defaultBranchRef`, run in the Project) and `project`
+   points at the Project checkout. Leave the rest unless the user asks.
+4. **The Project's `AGENTS.md` or `CLAUDE.md`** (whichever exists; create `AGENTS.md` if
    neither): make sure it says how to set up a fresh checkout and how to run
    the checks, then add:
 
@@ -197,16 +200,23 @@ things up; ask the user only what the repo can't tell you.
    worktree under `.worktrees/` (gitignored); tools run from the repo root that
    don't read `.gitignore` should exclude it.
    ```
-5. **Verify**: `bash garage/checks.sh` exits 0 on the current branch (if not,
-   fix the script, not the Project, or tell the user what's broken), and
-   `garage/bin/job queue` runs.
-6. **Commit** on the current branch with a one-line message and show the
-   diff. Ask before pushing: Jobs branch from `origin/<base_branch>`, so the
-   install must be pushed there before the first run.
+
+   For an alongside Installation the Project holds no garage files: write
+   only the setup and checks advice there, and say state is in the
+   Installation's `garage/jobs/`.
+5. **Verify**: `bash <installation>/garage/checks.sh`, run from the Project
+   root on its current branch, exits 0 (if not, fix the script, not the
+   Project, or tell the user what's broken), and `garage/bin/job queue` runs.
+6. **Commit** with a one-line message and show the diff: in the Project for an
+   in-project Installation, otherwise the Installation's own repo, plus the
+   Project's `AGENTS.md`/`CLAUDE.md` edit and the `/.worktrees/` line the
+   installer added to its `.gitignore`, which the user commits in the Project.
+   Ask before pushing: Jobs branch from `origin/<base_branch>`, so an
+   in-project install must be pushed there before the first run.
 
 ## /garage bot-install
 
-Set up the Bot, then check its token. Run from `<repo>`. You edit no file in
+Set up the Bot, then check its token. Run from the Installation. You edit no file in
 this section. The outcome is one line: `bot ready: <login>` on success, or
 the reason it stopped.
 
