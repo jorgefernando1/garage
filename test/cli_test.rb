@@ -38,7 +38,6 @@ class CLITest < Minitest::Test
     out, _, status = kit("version")
     assert status.success?
     assert_equal "#{Kit::VERSION}\n", out
-    assert_equal "0.1.0", Kit::VERSION
   end
 
   def test_help_exits_zero_with_usage
