@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# Cut a Kit version locally. Contributors only; nothing is pushed.
+#
+# Usage:
+#   bin/release bump patch|minor|major   raise Kit::VERSION, commit it and tag vX (on main, clean tree)
+
+require_relative "../lib/release"
+
+def usage = abort(File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join)
+
+usage unless ARGV.first == "bump"
+abort "release: bump takes one kind: patch, minor or major" unless ARGV.size == 2
+
+begin
+  version = Kit::Release.bump(ARGV[1], root: File.expand_path("..", __dir__))
+  puts "Bumped to #{version} and tagged v#{version}. Push when ready: git push origin main v#{version}"
+rescue Garage::Refused => e
+  abort "release: #{e.message}"
+end

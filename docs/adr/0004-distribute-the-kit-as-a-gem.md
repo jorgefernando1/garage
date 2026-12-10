@@ -20,5 +20,5 @@ The Kit was installed by running the `install` script in `bin/` from a checkout 
 
 - This is hard to undo: Installations carry a gem version, and the command name is part of every user's habits and docs.
 - The name is `garage-kit`, not `garage`, which is not ours to take. There is no push to rubygems yet; the gem is built and installed from a checkout, or used from a Gemfile `path:`.
-- Someone who edits the version has to do it by hand in `lib/kit/version.rb`; there is no release tooling yet.
-- `bin/dev` and `bin/test` stay for working on the Kit itself.
+- `bin/release bump patch|minor|major` raises the version in `lib/kit/version.rb`, commits it and adds a local annotated tag `vX`. It never pushes and writes no changelog; publishing is still by hand.
+- `bin/dev`, `bin/test` and `bin/release` stay for working on the Kit itself.

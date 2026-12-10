@@ -35,7 +35,7 @@ its root) and you run `claude` in the Installation. See
 The Kit is the `garage-kit` gem. Build and install it from this checkout:
 
 ```bash
-gem build garage-kit.gemspec && gem install ./garage-kit-0.1.0.gem
+gem build garage-kit.gemspec && gem install ./garage-kit-*.gem
 ```
 
 Or use it from a git checkout through a Gemfile (`bundle exec garage-kit ...`):
@@ -192,7 +192,7 @@ project/    Project-owned starter files, written once at install
 lib/        the installer and the dummy-Project tooling (dev.rb)
 dummy/      fixture for bin/dev: a tiny app, its checks, and the scenarios
 docs/adr/   decisions worth keeping
-bin/        install, test, dev
+bin/        test, dev, release
 test/       Minitest; bin/test runs it
 ```
 
@@ -211,6 +211,10 @@ For an in-project Installation `<installation>` and `<project>` are the same fol
 ```bash
 bin/test
 ```
+
+To cut a release, run `bin/release bump patch|minor|major` on a clean `main`. It
+rewrites `lib/kit/version.rb`, commits "Bump version to X" and adds the
+annotated tag `vX`. It does not push.
 
 The tests drive the real scripts against temporary git repos with a fake GitHub.
 
