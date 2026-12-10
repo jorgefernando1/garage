@@ -2,11 +2,11 @@ require_relative "test_helper"
 require_relative "../lib/installer"
 require "open3"
 
-# An alongside Installation: the real bin/install and scripts against temp git
+# An alongside Installation: the real exe/garage-kit and scripts against temp git
 # repos, with a stub `gh` on PATH that records the directory it was run in.
 class AlongsideTest < Minitest::Test
   KIT = File.expand_path("..", __dir__)
-  INSTALL = File.join(KIT, "bin", "install")
+  INSTALL = File.join(KIT, "exe", "garage-kit")
 
   def setup
     @tmp = Dir.mktmpdir("garage-alongside")
@@ -40,10 +40,12 @@ class AlongsideTest < Minitest::Test
 
   def sh(*cmd, cwd:) = Garage::Shell.run(*cmd, cwd: cwd).out
 
-  def install(*args, cwd: @inst)
+  def kit(*args, cwd: @inst)
     out, err, status = Open3.capture3({ "PATH" => "#{@bin}:#{ENV['PATH']}" }, INSTALL, *args, chdir: cwd)
     [out + err, status]
   end
+
+  def install(*args, cwd: @inst) = kit("install", *args, cwd: cwd)
 
   def gh_calls = File.exist?(@gh_log) ? File.readlines(@gh_log, chomp: true).map { |l| l.split("|", 2) } : []
   def config(dir = @inst) = JSON.parse(File.read(File.join(dir, "garage/config.json")))
@@ -89,7 +91,7 @@ class AlongsideTest < Minitest::Test
     assert_equal head, sh("git", "rev-parse", "HEAD", cwd: @project)
     assert_match(/Commit the new \/\.worktrees\/ line/, out)
 
-    install("--update")
+    kit("update")
     assert_equal "/node_modules/\n/.worktrees/\n", File.read(File.join(@project, ".gitignore"))
     assert_equal head, sh("git", "rev-parse", "HEAD", cwd: @project)
   end
@@ -154,7 +156,7 @@ class AlongsideTest < Minitest::Test
     cfg = config.tap { |c| c.delete("max_rounds") }
     File.write(File.join(@inst, "garage/config.json"), JSON.generate(cfg))
     File.delete(@gh_log)
-    out, status = install("--update")
+    out, status = kit("update")
     assert status.success?, out
     refute_equal "tailored", File.read(File.join(@inst, ".claude/agents/builder.md"))
     assert_equal "my notes", File.read(File.join(@inst, "garage/project.md"))
@@ -169,7 +171,7 @@ class AlongsideTest < Minitest::Test
 
   def test_update_with_an_explicit_path_still_works
     install("--project", @project)
-    out, status = install("--update", @inst, cwd: @tmp)
+    out, status = kit("update", @inst, cwd: @tmp)
     assert status.success?, out
   end
 
@@ -178,12 +180,12 @@ class AlongsideTest < Minitest::Test
     in_project = File.join(@tmp, "plain-app")
     FileUtils.mkdir_p(in_project)
     sh("git", "init", "-q", cwd: in_project)
-    out, status = install(in_project, cwd: @tmp)
+    out, status = kit("install", in_project, cwd: @tmp)
     assert status.success?, out
     assert_equal "..", config(in_project)["project"]
     old = config(in_project).tap { |c| c.delete("project") }
     File.write(File.join(in_project, "garage/config.json"), JSON.generate(old))
-    out, status = install("--update", cwd: in_project)
+    out, status = kit("update", cwd: in_project)
     assert status.success?, out
     assert_equal "..", config(in_project)["project"]
     assert_equal "/garage/jobs/\n/.worktrees/\n", File.read(File.join(in_project, ".gitignore"))
@@ -191,16 +193,16 @@ class AlongsideTest < Minitest::Test
 
   # ---- a Job in an alongside Installation ---------------------------------
 
-  def test_installation_flag_picks_where_the_garage_is_installed
+  def test_dir_picks_where_the_garage_is_installed
     target = File.join(@tmp, "elsewhere", "garage-folder")
-    out, status = install("--project", @project, "--installation", target, cwd: @tmp)
+    out, status = install("--project", @project, target, cwd: @tmp)
     assert status.success?, out
     assert File.exist?(File.join(target, "garage/config.json"))
     refute File.exist?(File.join(@inst, "garage"))
   end
 
-  def test_installation_flag_needs_project
-    out, status = install("--installation", @inst, cwd: @tmp)
+  def test_extra_arguments_are_a_usage_error
+    out, status = install("--project", @project, @inst, @tmp, cwd: @tmp)
     refute status.success?
     assert_match(/Usage/i, out)
   end

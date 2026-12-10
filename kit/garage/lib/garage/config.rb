@@ -3,7 +3,7 @@ require "json"
 module Garage
   # garage/config.json holds the Installation's settings. DEFAULTS has every
   # setting the Kit knows about: a missing key falls back to its default, and
-  # `bin/install --update` writes new keys into the Project's file.
+  # `garage-kit update` writes new keys into the Project's file.
   module Config
     DEFAULTS = {
       "base_branch" => "main",

@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative "../lib/kit/cli"
+
+exit Kit::CLI.new(ARGV).run

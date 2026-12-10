@@ -1,6 +1,6 @@
 # Split installed files into Kit-owned and Project-owned
 
-Every Project gets the Kit's skills, agent prompts and scripts as **Kit-owned** files, identical in every Project and overwritten by `bin/install --update`. What differs per Project lives only in **Project-owned** files that the Kit writes once and never overwrites: `garage/checks.sh`, the values in `garage/config.json`, and `garage/project.md`. We chose this so updates stay a plain copy: agents learn a Project's specifics (what it is for, its security hot spots, what a human must always decide) by reading `garage/project.md`, instead of each Project editing its own copy of the agent prompts, which would turn every update into a merge.
+Every Project gets the Kit's skills, agent prompts and scripts as **Kit-owned** files, identical in every Project and overwritten by `garage-kit update`. What differs per Project lives only in **Project-owned** files that the Kit writes once and never overwrites: `garage/checks.sh`, the values in `garage/config.json`, and `garage/project.md`. We chose this so updates stay a plain copy: agents learn a Project's specifics (what it is for, its security hot spots, what a human must always decide) by reading `garage/project.md`, instead of each Project editing its own copy of the agent prompts, which would turn every update into a merge.
 
 ## Consequences
 

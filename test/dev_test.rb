@@ -36,6 +36,11 @@ class DevTest < Minitest::Test
     assert_equal "", sh("git", "status", "--porcelain", cwd: path)
   end
 
+  def test_the_commit_message_names_the_kit_version
+    dev.refresh
+    assert_equal "Install the Kit (v#{Kit::VERSION})", sh("git", "log", "-1", "--format=%s", cwd: installed).strip
+  end
+
   def test_config_is_isolated_and_has_no_identity
     dev.refresh
     c = config
