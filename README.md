@@ -140,6 +140,7 @@ in a Kit-owned file: see [ADR 0001](docs/adr/0001-kit-and-project-owned-files.md
 | `models` | intake, spec-writer, builder: `sonnet` |
 | `reviewers.code` | enabled; always; `haiku` for low risk, `sonnet` for medium and high |
 | `reviewers.security` | enabled; when intake flags `security`; `sonnet` |
+| `reviewers.adversarial` | disabled; always; `sonnet` |
 | `max_rounds` | 3 |
 | `protected_paths` | `garage/checks.sh`, `garage/config.json` (never matches in an alongside Installation: the Gate lives outside the Project's repo) |
 | `bot` | unset, meaning the garage acts as the `gh` login; otherwise the separate account it acts as, never trusted |

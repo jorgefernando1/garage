@@ -87,8 +87,12 @@ One build → Gate → Review pass within a Job; a Job gets a limited number bef
 _Avoid_: Iteration, attempt, cycle
 
 **Review**:
-An agent's verdict on a Job's branch through one lens (code or security): pass or changes.
+An agent's verdict on a Job's branch through one lens (code, security or adversarial): pass or changes.
 _Avoid_: Audit, check
+
+**Claim chain**:
+The links from the issue's stated problem, through the spec and the PR description, to what the diff does; the adversarial reviewer checks that each link holds.
+_Avoid_: Traceability, requirements trace
 
 **Reshaped issue**:
 The issue body the garage rewrites from intake's `issue-v<k>.md` after a rework, replacing the earlier body, which stays in the Job folder.
