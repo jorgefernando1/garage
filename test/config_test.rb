@@ -17,8 +17,8 @@ class ConfigTest < Minitest::Test
     assert_equal 5, config["max_rounds"]
     assert_equal "haiku", config["models"]["builder"]
     assert_equal "sonnet", config["models"]["intake"]
-    assert_equal %w[code security], config["reviewers"].keys
-    assert_equal [false, false], config["reviewers"].values.map { |r| r["enabled"] }
+    assert_equal %w[code security adversarial], config["reviewers"].keys
+    assert_equal [false, false, false], config["reviewers"].values.map { |r| r["enabled"] }
     assert_includes added, "models.intake"
     assert_includes added, "labels"
     assert_includes added, "reviewers.code"
@@ -34,7 +34,19 @@ class ConfigTest < Minitest::Test
     refute_includes added, "reviewers.code"
   end
 
-  def test_default_reviewers_are_enabled
-    assert_equal [true, true], Garage::Config::DEFAULTS["reviewers"].values.map { |r| r["enabled"] }
+  def test_add_missing_adds_the_adversarial_reviewer_disabled
+    config, added = Garage::Config.add_missing("reviewers" => { "code" => { "when" => "always" } })
+    assert_equal false, config["reviewers"]["adversarial"]["enabled"]
+    assert_includes added, "reviewers.adversarial"
+  end
+
+  def test_adversarial_reviewer_default
+    expected = { "when" => "always", "enabled" => false, "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" } }
+    assert_equal expected, Garage::Config::DEFAULTS["reviewers"]["adversarial"]
+  end
+
+  def test_default_reviewers_are_enabled_except_adversarial
+    enabled = Garage::Config::DEFAULTS["reviewers"].transform_values { |r| r["enabled"] }
+    assert_equal({ "code" => true, "security" => true, "adversarial" => false }, enabled)
   end
 end

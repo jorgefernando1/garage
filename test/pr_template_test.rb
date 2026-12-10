@@ -9,7 +9,8 @@ class PrTemplateTest < Minitest::Test
     "## Risks",
     "## How I know it works",
     "## Testing steps",
-    "## Acceptance criteria"
+    "## Acceptance criteria",
+    "## Not covered"
   ].freeze
 
   def test_template_exists
@@ -20,7 +21,7 @@ class PrTemplateTest < Minitest::Test
     assert_equal "Closes #<issue>", File.readlines(TEMPLATE, chomp: true).first
   end
 
-  def test_headings_are_exactly_the_required_six_in_order
+  def test_headings_are_exactly_the_required_seven_in_order
     headings = File.readlines(TEMPLATE, chomp: true).grep(/\A## /)
     assert_equal HEADINGS, headings
   end

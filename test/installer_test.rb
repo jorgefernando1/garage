@@ -98,7 +98,7 @@ class InstallerTest < Minitest::Test
   def test_a_fresh_install_enables_the_default_reviewers
     installer.install
     reviewers = JSON.parse(read("garage/config.json"))["reviewers"]
-    assert_equal [true, true], [reviewers["code"]["enabled"], reviewers["security"]["enabled"]]
+    assert_equal [true, true, false], [reviewers["code"]["enabled"], reviewers["security"]["enabled"], reviewers["adversarial"]["enabled"]]
   end
 
   def test_update_adds_a_missing_reviewer_disabled_and_keeps_existing_ones
@@ -110,7 +110,9 @@ class InstallerTest < Minitest::Test
     reviewers = JSON.parse(read("garage/config.json"))["reviewers"]
     assert_equal code, reviewers["code"]
     assert_equal false, reviewers["security"]["enabled"]
+    assert_equal false, reviewers["adversarial"]["enabled"]
     assert(u.log.any? { |l| l.include?("reviewers.security") })
+    assert(u.log.any? { |l| l.include?("reviewers.adversarial") })
   end
 
   def set_recorded(**changes)
