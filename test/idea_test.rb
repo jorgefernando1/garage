@@ -93,4 +93,45 @@ class GarageIdeaTest < Minitest::Test
     assert_includes File.read(GLOSSARY), "**Rough idea**:"
     assert_includes File.read(GLOSSARY), "garage:rough-idea"
   end
+
+  def test_offers_the_epic_under_keep_it_buildable
+    text = idea_text
+    buildable = text.index("**Keep it buildable.**")
+    assert buildable, "missing Keep it buildable"
+    assert_operator text.index("Epic, or first slice only?"), :>, buildable
+    assert_includes text, "This applies in\n     **Rework** too."
+  end
+
+  def test_epic_label_check_comes_before_the_plan
+    text = idea_text
+    check = text.index("`garage:epic`\n   is not there")
+    assert check, "missing the garage:epic label check"
+    assert_operator check, :<, text.index("Propose the Slice list")
+    assert_operator check, :<, text.index("make a plan file")
+  end
+
+  def test_epic_is_filed_with_the_epic_script
+    text = idea_text
+    assert_includes text, "garage/bin/epic file"
+    assert_includes text, "should this be two Epics?"
+    assert_includes text, 'Epic: #{{epic}}'
+    assert_includes text, 'Depends on #{{slice:<k>}}'
+  end
+
+  def test_epic_plan_text_never_goes_in_a_shell_string
+    assert_includes idea_text, "never put plan text in a shell command string"
+  end
+
+  def test_rework_refuses_an_epic
+    assert_includes idea_text, "Reworking an Epic with Slices is not supported yet (#25)."
+  end
+
+  def test_epic_failure_is_not_retried
+    assert_includes idea_text, "Do not retry, delete,"
+  end
+
+  def test_glossary_and_readme_mention_the_epic_path
+    assert_includes File.read(GLOSSARY), "ends by filing one Issue, or an Epic with its Slices."
+    assert_includes File.read(README), "Epic with Slices labeled garage"
+  end
 end
