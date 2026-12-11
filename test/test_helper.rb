@@ -63,7 +63,7 @@ class FakeGitHub
     @calls << [:comment, kind, number, body]
   end
 
-  # Make the nth call (1-based) of a kind (:create_issue, :edit_body, :attach, :blocked_by, :labels) raise.
+  # Make the nth call (1-based) of a kind (:create_issue, :edit_body, :attach, :blocked_by, :labels, :sub_issues, :remove_blocked_by, :close_issue) raise.
   def fail_on(kind, nth)
     @failures[kind] = nth
   end
@@ -97,7 +97,28 @@ class FakeGitHub
   def set_blocked_by(number, blockers)
     check_failure(:blocked_by)
     @calls << [:blocked_by, number, blockers]
-    @blockers[number] = blockers
+    @blockers[number] = @blockers.fetch(number, []) + blockers
+  end
+
+  def remove_blocked_by(number, blockers)
+    check_failure(:remove_blocked_by)
+    @calls << [:remove_blocked_by, number, blockers]
+    @blockers[number] = @blockers.fetch(number, []) - blockers
+  end
+
+  def close_issue(number, reason)
+    check_failure(:close_issue)
+    @calls << [:close_issue, number, reason]
+    @issues[number]["state"] = "CLOSED"
+    @issues[number]["state_reason"] = reason.tr(" ", "_")
+  end
+
+  def sub_issues(epic)
+    check_failure(:sub_issues)
+    @parents.select { |_, p| p == epic }.keys.sort.map do |n|
+      i = @issues[n]
+      { "number" => n, "title" => i["title"], "state" => i["state"].downcase, "state_reason" => i["state_reason"] }
+    end
   end
 
   def edit_labels(kind, number, add: [], remove: [])

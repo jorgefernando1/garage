@@ -5,9 +5,15 @@
 #   epic file <plan.json>    file the Epic (new, or an existing issue rewritten as the Epic),
 #                            then its Slices: sub-issues, blocked-by, the checklist, and
 #                            last the `garage` label on each Slice
+#   epic rework <plan.json>  change an Epic that has Slices: add Slices, edit Slices that have no Job,
+#                            close or drop Slices, then rebuild the checklist and label the new Slices
 #
 # The plan is JSON: {"epic": {"title", "body", "number"?}, "slices": [{"title", "body", "blocked_by"?}]}.
 # The Epic body needs a `## Slices` heading. {{epic}} and {{slice:<k>}} in bodies become issue numbers.
+#
+# The rework plan is JSON: {"epic": {"number", "body"?}, "add": [{"title", "body", "blocked_by"?}],
+# "edit": [{"issue", "blocked_by"?, "body"?}], "close": [{"issue", "reason", "drop_job"?}]}.
+# A blocked_by entry is an index into "add" or "#<n>" for an existing Slice of the Epic.
 
 require_relative "../lib/garage"
 
@@ -28,6 +34,14 @@ def main(argv)
     end
     github = Garage::GitHub.new(Garage::Config.project_root(ROOT))
     Garage::EpicFiler.new(github: github).file(plan)
+  in ["rework", 1]
+    plan = begin
+      File.read(args[0])
+    rescue SystemCallError => e
+      abort "epic: #{e.message}"
+    end
+    github = Garage::GitHub.new(Garage::Config.project_root(ROOT))
+    Garage::EpicReworker.new(github: github, root: ROOT).rework(plan)
   in [nil | "-h" | "--help", _]
     puts usage
   else
