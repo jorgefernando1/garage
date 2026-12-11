@@ -31,6 +31,22 @@ class PipelineTest < Minitest::Test
     assert_refused(/isn't labeled garage/) { @pipeline.create(4) }
   end
 
+  def test_create_refuses_an_epic
+    @gh.add_issue(4, labels: ["garage", "garage:epic"])
+    assert_refused(/is an Epic, which never runs as a Job/) { @pipeline.create(4) }
+  end
+
+  def test_the_header_links_the_epic_of_a_slice
+    @gh.add_issue(1)
+    @gh.parents[1] = 5
+    job = @pipeline.create(1)
+    assert_equal 5, job["epic"]
+    assert_match(/ Issue: #1\. Epic: #5\.\z/, @pipeline.prompt_header(job))
+    plain = job.merge("epic" => nil)
+    assert_match(/ Issue: #1\.\z/, @pipeline.prompt_header(plain))
+    assert_equal @pipeline.prompt_header(plain), @pipeline.prompt_header(plain.except("epic"))
+  end
+
   def test_create_refuses_while_another_job_runs
     job_at("spec", issue: 1)
     @gh.add_issue(2)

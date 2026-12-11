@@ -17,6 +17,7 @@ class SteerFakeGitHub
   end
 
   def issue(number) = @issues.fetch(number)
+  def parent(_number) = nil
   def comment(kind, number, body) = @comments_posted << [kind, number, body]
   def edit_body(number, body) = @bodies_edited << [number, body]
   def edit_labels(kind, number, add: [], remove: []) = @labels_edited << [kind, number, add, remove]

@@ -17,7 +17,7 @@ module Garage
     end
 
     def queued_issues(label)
-      json("issue", "list", "--label", label, "--state", "open", "--limit", "200", "--json", "number,title")
+      json("issue", "list", "--label", label, "--state", "open", "--limit", "200", "--json", "number,title,labels")
     end
 
     def comment(kind, number, body)
@@ -63,6 +63,20 @@ module Garage
     # REST shape: path, line, original_line, body.
     def review_comments(number, review_id)
       json("api", "repos/{owner}/{repo}/pulls/#{number}/reviews/#{review_id}/comments?per_page=100")
+    end
+
+    # REST shape of each blocker: number, state ("open"/"closed"), state_reason.
+    def blocked_by(number)
+      json("api", "repos/{owner}/{repo}/issues/#{number}/dependencies/blocked_by?per_page=100")
+        .map { |i| i.slice("number", "state", "state_reason") }
+    end
+
+    # The number of the issue's parent (its Epic), or nil when it has none.
+    def parent(number)
+      json("api", "repos/{owner}/{repo}/issues/#{number}/parent")["number"]
+    rescue Refused => e
+      raise unless e.message.include?("HTTP 404")
+      nil
     end
 
     private
