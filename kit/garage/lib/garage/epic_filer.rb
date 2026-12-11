@@ -1,15 +1,16 @@
 require "json"
 require_relative "shell"
+require_relative "epic_text"
 
 module Garage
   # Files an Epic and its Slices from a plan, in a fixed order, and stops at the
   # first failure without deleting or retrying anything. Plan text is data: it
   # only ever reaches GitHub as arguments.
   class EpicFiler
-    EPIC_LABEL = "garage:epic".freeze
-    QUEUE_LABEL = "garage".freeze
-    HEADING = /\A## Slices[ \t]*\r?\n?\z/
-    PLACEHOLDER = /\{\{(.*?)\}\}/m
+    EPIC_LABEL = EpicText::EPIC_LABEL
+    QUEUE_LABEL = EpicText::QUEUE_LABEL
+    HEADING = EpicText::HEADING
+    PLACEHOLDER = EpicText::PLACEHOLDER
 
     Issue = Struct.new(:role, :number, :title, :steps)
 
@@ -115,7 +116,7 @@ module Garage
 
     # Plain single-pass substitution; `numbers` maps "epic" / "slice:k" to a number.
     def resolve(text, numbers, unknown: nil)
-      text.gsub(PLACEHOLDER) { numbers.fetch(Regexp.last_match(1)) { unknown } || Regexp.last_match(0) }
+      EpicText.resolve(text, numbers, unknown: unknown)
     end
 
     def numbers
@@ -183,13 +184,7 @@ module Garage
         blockers = @slices[k].fetch("blocked_by", []).map { |b| "##{slice_issue(b).number}" }
         "- [ ] ##{issue.number} #{issue.title} #{blockers.empty? ? '(independent)' : "(after #{blockers.join(', ')})"}\n"
       end
-      body_lines = @epic["body"].lines
-      head = body_lines.index { |l| l.match?(HEADING) }
-      tail = body_lines.each_index.find { |i| i > head && body_lines[i].start_with?("## ") } || body_lines.size
-      heading = body_lines[head]
-      heading += "\n" unless heading.end_with?("\n")
-      before = body_lines[0...head].join + heading
-      after = body_lines[tail..].join
+      before, after = EpicText.split_section(@epic["body"])
       section = lines.join + (after.empty? ? "" : "\n")
       body = resolve(before, numbers) + section + resolve(after, numbers)
       @github.edit_body(@epic_issue.number, body)

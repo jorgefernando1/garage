@@ -50,6 +50,16 @@ module Garage
       end
     end
 
+    def remove_blocked_by(number, blockers)
+      blockers.each do |b|
+        gh("api", "-X", "DELETE", "repos/{owner}/{repo}/issues/#{number}/dependencies/blocked_by/#{issue_id(b)}")
+      end
+    end
+
+    def close_issue(number, reason)
+      gh("issue", "close", number.to_s, "--reason", reason)
+    end
+
     def edit_labels(kind, number, add: [], remove: [])
       args = [kind, "edit", number.to_s]
       args += ["--add-label", add.join(",")] unless add.empty?
@@ -91,6 +101,12 @@ module Garage
     def blocked_by(number)
       json("api", "repos/{owner}/{repo}/issues/#{number}/dependencies/blocked_by?per_page=100")
         .map { |i| i.slice("number", "state", "state_reason") }
+    end
+
+    # REST shape of each sub-issue, kept to: number, title, state ("open"/"closed"), state_reason.
+    def sub_issues(epic)
+      json("api", "repos/{owner}/{repo}/issues/#{epic}/sub_issues?per_page=100")
+        .map { |i| i.slice("number", "title", "state", "state_reason") }
     end
 
     # The number of the issue's parent (its Epic), or nil when it has none.
