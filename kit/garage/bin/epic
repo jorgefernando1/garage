@@ -1,0 +1,40 @@
+#!/usr/bin/env ruby
+# Files an Epic and its Slices from a plan.
+#
+# Usage:
+#   epic file <plan.json>    file the Epic (new, or an existing issue rewritten as the Epic),
+#                            then its Slices: sub-issues, blocked-by, the checklist, and
+#                            last the `garage` label on each Slice
+#
+# The plan is JSON: {"epic": {"title", "body", "number"?}, "slices": [{"title", "body", "blocked_by"?}]}.
+# The Epic body needs a `## Slices` heading. {{epic}} and {{slice:<k>}} in bodies become issue numbers.
+
+require_relative "../lib/garage"
+
+ROOT = File.expand_path("../..", __dir__)
+
+def usage
+  File.read(__FILE__).lines.drop(1).take_while { |l| l.start_with?("#") }.map { |l| l.sub(/^# ?/, "") }.join
+end
+
+def main(argv)
+  cmd, *args = argv
+  case [cmd, args.size]
+  in ["file", 1]
+    plan = begin
+      File.read(args[0])
+    rescue SystemCallError => e
+      abort "epic: #{e.message}"
+    end
+    github = Garage::GitHub.new(Garage::Config.project_root(ROOT))
+    Garage::EpicFiler.new(github: github).file(plan)
+  in [nil | "-h" | "--help", _]
+    puts usage
+  else
+    abort "epic: bad arguments: #{argv.join(' ')}\n\n#{usage}"
+  end
+rescue Garage::Refused => e
+  abort "epic: #{e.message}"
+end
+
+main(ARGV)

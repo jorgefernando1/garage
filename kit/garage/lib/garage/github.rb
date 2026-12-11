@@ -28,6 +28,28 @@ module Garage
       gh("issue", "edit", number.to_s, "--body", body)
     end
 
+    def edit_title(number, title)
+      gh("issue", "edit", number.to_s, "--title", title)
+    end
+
+    # Returns the new issue's number.
+    def create_issue(title, body, labels: [])
+      args = ["api", "-X", "POST", "repos/{owner}/{repo}/issues", "-f", "title=#{title}", "-f", "body=#{body}"]
+      labels.each { |l| args += ["-f", "labels[]=#{l}"] }
+      Integer(gh(*args, "--jq", ".number").strip, 10)
+    end
+
+    # The sub-issue and blocked-by endpoints take the issue's database id, not its number.
+    def add_sub_issue(parent, child)
+      gh("api", "-X", "POST", "repos/{owner}/{repo}/issues/#{parent}/sub_issues", "-F", "sub_issue_id=#{issue_id(child)}")
+    end
+
+    def set_blocked_by(number, blockers)
+      blockers.each do |b|
+        gh("api", "-X", "POST", "repos/{owner}/{repo}/issues/#{number}/dependencies/blocked_by", "-F", "issue_id=#{issue_id(b)}")
+      end
+    end
+
     def edit_labels(kind, number, add: [], remove: [])
       args = [kind, "edit", number.to_s]
       args += ["--add-label", add.join(",")] unless add.empty?
@@ -88,6 +110,10 @@ module Garage
     # With a bot, set `operators` so the human still counts.
     def gh(*args)
       Shell.run(AS_BOT, "gh", *args, cwd: @cwd).out
+    end
+
+    def issue_id(number)
+      Integer(gh("api", "repos/{owner}/{repo}/issues/#{number}", "--jq", ".id").strip, 10)
     end
 
     def json(*args)

@@ -24,6 +24,13 @@ class FakeGitHub
     @blockers = {}
     @parents = {}
     @calls = []
+    @failures = {}
+    @counts = Hash.new(0)
+  end
+
+  def check_failure(kind)
+    @counts[kind] += 1
+    raise Garage::Refused, "gh failed (#{kind} ##{@counts[kind]})" if @failures[kind] == @counts[kind]
   end
 
   def operator = "me"
@@ -56,7 +63,45 @@ class FakeGitHub
     @calls << [:comment, kind, number, body]
   end
 
+  # Make the nth call (1-based) of a kind (:create_issue, :edit_body, :attach, :blocked_by, :labels) raise.
+  def fail_on(kind, nth)
+    @failures[kind] = nth
+  end
+
+  def create_issue(title, body, labels: [])
+    check_failure(:create_issue)
+    number = (@issues.keys.max || 0) + 1
+    @calls << [:create_issue, number, title, body, labels]
+    add_issue(number, title: title, body: body, labels: labels)
+    number
+  end
+
+  def edit_body(number, body)
+    check_failure(:edit_body)
+    @calls << [:edit_body, number, body]
+    @issues[number]["body"] = body
+  end
+
+  def edit_title(number, title)
+    check_failure(:edit_title)
+    @calls << [:edit_title, number, title]
+    @issues[number]["title"] = title
+  end
+
+  def add_sub_issue(parent, child)
+    check_failure(:attach)
+    @calls << [:attach, parent, child]
+    @parents[child] = parent
+  end
+
+  def set_blocked_by(number, blockers)
+    check_failure(:blocked_by)
+    @calls << [:blocked_by, number, blockers]
+    @blockers[number] = blockers
+  end
+
   def edit_labels(kind, number, add: [], remove: [])
+    check_failure(:labels)
     @calls << [:labels, kind, number, add, remove]
     labels = (label_names(number) + add - remove).uniq
     @issues[number]["labels"] = labels.map { |l| { "name" => l } }
