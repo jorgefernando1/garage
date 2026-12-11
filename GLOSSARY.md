@@ -57,7 +57,7 @@ _Avoid_: Owner, user, admin
 ### Ideas
 
 **Idea session**:
-An interactive conversation, started with `/garage idea`, that grills a rough idea into shape and ends by filing one Issue.
+An interactive conversation, started with `/garage idea`, that grills a rough idea into shape and ends by filing one Issue, or an Epic with its Slices.
 _Avoid_: Brainstorm, grill, idea factory
 
 **Idea**:

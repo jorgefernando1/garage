@@ -6,6 +6,7 @@ pull requests, with Claude Code agents. You stay the one who merges.
 ```mermaid
 flowchart LR
     idea["/garage idea &lt;rough idea&gt;"] -->|"shape now: grilling session"| queued["issue labeled garage (queued)"]
+    idea -->|"shape now, too big for one PR: Epic"| epic["Epic with Slices labeled garage"]
     idea -->|"shape later"| rough["issue labeled garage:rough-idea"]
     rough -->|"/garage idea #n"| queued
 
@@ -90,7 +91,7 @@ edited, and the Installation's own git repo makes a bad update easy to revert.
 ## Use it
 
 ```
-/garage idea <rough idea>   shape an idea into an issue, now or later
+/garage idea <rough idea>   shape an idea into an issue or an Epic, now or later
 /garage idea #<n>           shape an issue further and rewrite its body
 /garage run                 build queued issues, one Job at a time
 /garage run <n>             build issue #n now
