@@ -11,7 +11,7 @@ ENV["GIT_CONFIG_NOSYSTEM"] = "1"
 
 # GitHub as the scripts see it, in memory.
 class FakeGitHub
-  attr_accessor :issues, :prs, :pr_states, :drafts, :reviews, :comments_by_review
+  attr_accessor :issues, :prs, :pr_states, :drafts, :reviews, :comments_by_review, :blockers, :parents
   attr_reader :calls
 
   def initialize
@@ -21,6 +21,8 @@ class FakeGitHub
     @drafts = {}
     @reviews = {}
     @comments_by_review = {}
+    @blockers = {}
+    @parents = {}
     @calls = []
   end
 
@@ -39,8 +41,16 @@ class FakeGitHub
 
   def queued_issues(label)
     @issues.values.select { |i| i["state"] == "OPEN" && label_names(i["number"]).include?(label) }
-           .map { |i| { "number" => i["number"], "title" => i["title"] } }
+           .map { |i| { "number" => i["number"], "title" => i["title"], "labels" => i["labels"] } }
   end
+
+  def blocked_by(number)
+    @blockers.fetch(number, []).map do |b|
+      { "number" => b, "state" => @issues[b]["state"].downcase, "state_reason" => @issues[b]["state_reason"] }
+    end
+  end
+
+  def parent(number) = @parents[number]
 
   def comment(kind, number, body)
     @calls << [:comment, kind, number, body]

@@ -23,6 +23,8 @@ module Garage
   TERMINAL = %w[merged rejected].freeze
   # Stages that wait on a person and don't hold the Job slot.
   WAITING = %w[needs-info needs-human handed-over].freeze
+  # Issues with this label hold the plan for work bigger than one PR; they never run as Jobs.
+  EPIC_LABEL = "garage:epic".freeze
   RISKS = %w[low medium high].freeze
   # One Job at a time in v0.
   CONCURRENCY = 1
@@ -90,6 +92,7 @@ module Garage
       unless issue["labels"].any? { |l| l["name"] == labels["queue"] }
         raise Refused, "issue ##{number} isn't labeled #{labels['queue']}"
       end
+      raise Refused, "issue ##{number} is an Epic, which never runs as a Job" if epic?(issue)
       FileUtils.mkdir_p(jobs_dir)
       numbers = Dir.children(jobs_dir).filter_map { |n| n[/\A\d{3}/]&.to_i }
       id = format("%03d-%s", (numbers.max || 0) + 1, slugify(issue["title"]))
@@ -102,7 +105,7 @@ module Garage
         "stage" => "intake", "round" => 0, "round_limit" => config["max_rounds"],
         "models" => config["models"].dup, "reviewers" => nil,
         "intake" => nil, "gate" => nil, "reviews" => {},
-        "feedback_used" => 0,
+        "feedback_used" => 0, "epic" => github.parent(issue["number"]),
         "started" => now, "ended" => nil, "handed_over_at" => nil
       }
       File.write(path(job, "issue-v1.md"), issue["body"].to_s)
@@ -110,10 +113,12 @@ module Garage
       save(job)
     end
 
+    def epic?(issue) = issue["labels"].any? { |l| l["name"] == EPIC_LABEL }
+
     # The line every agent prompt starts with.
     def prompt_header(job)
       "Job: #{job['id']}. Job folder: #{job_dir(job['id'])}/. Installation: #{root}. Project: #{project_root}. " \
-        "Worktree: #{job['worktree']}. Branch: #{job['branch']}. Base: origin/#{base}. Issue: ##{job['issue']}."
+        "Worktree: #{job['worktree']}. Branch: #{job['branch']}. Base: origin/#{base}. Issue: ##{job['issue']}.#{job['epic'] ? " Epic: ##{job['epic']}." : ''}"
     end
 
     # ---- Fields derived from the job's files --------------------------------

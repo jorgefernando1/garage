@@ -13,6 +13,7 @@ class TrustGitHub
   end
 
   def issue(_number) = @issue
+  def parent(_number) = nil
   def pr_reviews(_number) = @pr_reviews
   def review_comments(_number, review_id) = @review_comments.fetch(review_id, [])
   def comment(kind, number, body) = @comments_posted << [kind, number, body]

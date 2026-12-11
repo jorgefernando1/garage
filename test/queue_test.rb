@@ -38,6 +38,71 @@ class QueueTest < Minitest::Test
     assert_equal ["resume", 1, id, "needs-info", "the author replied"], rows.first
   end
 
+  def test_an_epic_has_no_row_even_when_labeled_garage
+    @gh.add_issue(1, labels: ["garage", "garage:epic"])
+    @gh.add_issue(2)
+    assert_equal [["new", 2, nil, nil, "Add a thing"]], rows
+  end
+
+  def test_a_slice_waits_for_an_open_blocker_and_leaves_the_slot_free
+    @gh.add_issue(1, labels: ["idea"])
+    @gh.add_issue(2)
+    @gh.add_issue(3)
+    @gh.blockers[2] = [1]
+    assert_equal [["new", 3, nil, nil, "Add a thing"], ["wait", 2, nil, nil, "waiting for #1"]], rows
+  end
+
+  def test_a_slice_starts_once_its_blocker_job_is_merged
+    id = job_at("handed-over", issue: 1)
+    @gh.add_issue(2)
+    @gh.blockers[2] = [1]
+    assert_includes rows, ["wait", 2, nil, nil, "waiting for #1"]
+    @gh.pr_states[7] = "MERGED"
+    @gh.issues[1]["state"] = "CLOSED"
+    assert_equal "merged", (rows; @pipeline.load(id)["stage"])
+    assert_equal [["new", 2, nil, nil, "Add a thing"]], rows
+  end
+
+  def test_a_blocker_closed_as_completed_unblocks_but_not_planned_does_not
+    @gh.add_issue(1, labels: ["idea"])
+    @gh.add_issue(2)
+    @gh.blockers[2] = [1]
+    @gh.issues[1]["state"] = "CLOSED"
+    @gh.issues[1]["state_reason"] = "not_planned"
+    assert_equal [["wait", 2, nil, nil, "waiting for #1"]], rows
+    @gh.issues[1]["state_reason"] = "completed"
+    assert_equal [["new", 2, nil, nil, "Add a thing"]], rows
+  end
+
+  def test_a_slice_depends_on_a_blocker_that_needs_a_human
+    id = job_at("build", issue: 1)
+    build(id, status: "BLOCKED")
+    move(id, "needs-human")
+    @gh.add_issue(2)
+    @gh.blockers[2] = [1]
+    assert_includes rows, ["wait", 2, nil, nil, "depends on #1, which needs a human"]
+    @pipeline.reject(@pipeline.load(id), "no")
+    assert_includes rows, ["wait", 2, nil, nil, "depends on #1, which needs a human"]
+  end
+
+  def test_the_lowest_numbered_unfinished_blocker_is_named
+    @gh.add_issue(1, labels: ["idea"])
+    @gh.add_issue(2, labels: ["idea"])
+    @gh.add_issue(3)
+    @gh.blockers[3] = [2, 1]
+    @gh.issues[1]["state"] = "CLOSED"
+    @gh.issues[1]["state_reason"] = "completed"
+    assert_equal [["wait", 3, nil, nil, "waiting for #2"]], rows
+    @gh.issues[1]["state_reason"] = "not_planned"
+    assert_equal [["wait", 3, nil, nil, "waiting for #1"]], rows
+  end
+
+  def test_a_depends_on_line_does_not_block
+    @gh.add_issue(9, labels: ["idea"])
+    @gh.add_issue(2, body: "Depends on #9")
+    assert_equal [["new", 2, nil, nil, "Add a thing"]], rows
+  end
+
   def test_a_merged_pr_finishes_its_job
     id = job_at("handed-over")
     @gh.pr_states[7] = "MERGED"

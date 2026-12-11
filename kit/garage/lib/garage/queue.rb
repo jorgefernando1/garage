@@ -17,13 +17,18 @@ module Garage
     def rows
       sweep_merged
       jobs = @p.all_jobs.to_h { |j| [j["issue"], j] }
-      issues = @p.github.queued_issues(@p.labels["queue"]).sort_by { |i| i["number"] }
+      issues = @p.github.queued_issues(@p.labels["queue"]).reject { |i| @p.epic?(i) }.sort_by { |i| i["number"] }
       running, startable, other = [], [], []
 
       issues.each do |issue|
         n = issue["number"]
         job = jobs[n]
-        case job&.dig("stage")
+        stage = job&.dig("stage")
+        if [nil, "needs-info"].include?(stage) && (note = blocked_note(n, jobs))
+          other << Row.new("wait", n, job&.dig("id"), stage, note)
+          next
+        end
+        case stage
         when nil then startable << Row.new("new", n, nil, nil, issue["title"])
         when "needs-info"
           if @p.replied?(@p.github.issue(n))
@@ -73,6 +78,22 @@ module Garage
     end
 
     private
+
+    # Why a Slice can't start yet, from its first blocker that isn't done, or nil.
+    def blocked_note(number, jobs)
+      blocker = @p.github.blocked_by(number).sort_by { |b| b["number"] }.find { |b| !done?(b, jobs[b["number"]]) }
+      return unless blocker
+      if %w[needs-human rejected].include?(jobs[blocker["number"]]&.dig("stage"))
+        "depends on ##{blocker['number']}, which needs a human"
+      else
+        "waiting for ##{blocker['number']}"
+      end
+    end
+
+    def done?(blocker, job)
+      return job["stage"] == "merged" if job
+      blocker["state"] == "closed" && blocker["state_reason"] == "completed"
+    end
 
     # A job is done once its PR is merged on GitHub, by the user or anyone.
     def sweep_merged
