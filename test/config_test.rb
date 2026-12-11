@@ -17,8 +17,8 @@ class ConfigTest < Minitest::Test
     assert_equal 5, config["max_rounds"]
     assert_equal "haiku", config["models"]["builder"]
     assert_equal "sonnet", config["models"]["intake"]
-    assert_equal %w[code security adversarial], config["reviewers"].keys
-    assert_equal [false, false, false], config["reviewers"].values.map { |r| r["enabled"] }
+    assert_equal %w[code security adversarial ux ui], config["reviewers"].keys
+    assert_equal [false] * 5, config["reviewers"].values.map { |r| r["enabled"] }
     assert_includes added, "models.intake"
     assert_includes added, "labels"
     assert_includes added, "reviewers.code"
@@ -45,8 +45,22 @@ class ConfigTest < Minitest::Test
     assert_equal expected, Garage::Config::DEFAULTS["reviewers"]["adversarial"]
   end
 
-  def test_default_reviewers_are_enabled_except_adversarial
+  def test_ux_and_ui_reviewer_defaults
+    sonnet = { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
+    assert_equal({ "when" => "ui", "enabled" => false, "models" => sonnet }, Garage::Config::DEFAULTS["reviewers"]["ux"])
+    assert_equal({ "when" => "ui", "enabled" => false, "models" => { "low" => "haiku", "medium" => "sonnet", "high" => "sonnet" } },
+                 Garage::Config::DEFAULTS["reviewers"]["ui"])
+  end
+
+  def test_add_missing_adds_the_ux_and_ui_reviewers_disabled
+    config, added = Garage::Config.add_missing("reviewers" => { "code" => { "when" => "always" } })
+    assert_equal [false, false], [config["reviewers"]["ux"]["enabled"], config["reviewers"]["ui"]["enabled"]]
+    assert_includes added, "reviewers.ux"
+    assert_includes added, "reviewers.ui"
+  end
+
+  def test_default_reviewers_are_enabled_except_the_optional_ones
     enabled = Garage::Config::DEFAULTS["reviewers"].transform_values { |r| r["enabled"] }
-    assert_equal({ "code" => true, "security" => true, "adversarial" => false }, enabled)
+    assert_equal({ "code" => true, "security" => true, "adversarial" => false, "ux" => false, "ui" => false }, enabled)
   end
 end

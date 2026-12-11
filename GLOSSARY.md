@@ -38,6 +38,10 @@ _Avoid_: External install, sidecar
 The files that belong to the garage and live in the Installation: Kit-owned files, `garage/config.json`, `garage/project.md`, `garage/checks.sh` and `garage/jobs/`. Never part of a Job's pull request.
 _Avoid_: Garage config
 
+**UI files**:
+The paths a Project lists under `## UI files` in `garage/project.md` as the files that make up what a user sees; intake and the UX and UI reviewers use them to decide whether a change touches the UI.
+_Avoid_: Views list, frontend paths
+
 **Project work**:
 A Job's git branch, worktree, commits and pull request, all in the Project's repository, in both kinds of Installation.
 _Avoid_: Code changes
@@ -87,7 +91,7 @@ One build → Gate → Review pass within a Job; a Job gets a limited number bef
 _Avoid_: Iteration, attempt, cycle
 
 **Review**:
-An agent's verdict on a Job's branch through one lens (code, security or adversarial): pass or changes.
+An agent's verdict on a Job's branch through one lens (code, security, adversarial, UX or UI): pass or changes.
 _Avoid_: Audit, check
 
 **Claim chain**:

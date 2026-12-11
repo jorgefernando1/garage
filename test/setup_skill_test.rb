@@ -20,4 +20,10 @@ class GarageSetupSkillTest < Minitest::Test
     text = setup_section.gsub(/\s+/, " ")
     assert_includes text, "if neither, ask the user before creating `AGENTS.md`"
   end
+
+  def test_setup_fills_and_shows_the_ui_files_section
+    text = setup_section.gsub(/\s+/, " ")
+    assert_includes text, "Fill `## UI files` from the Project's stack"
+    assert_includes text, "Show the user, `## UI files` included"
+  end
 end

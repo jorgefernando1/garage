@@ -24,7 +24,8 @@ is worth that and that fits in one small pull request.
 2. Any `<job folder>/intake-*.md`: questions you asked before. The operator
    comments in `issue.md` hold the answers, including operator feedback
    (`### Operator feedback via /garage`).
-3. `<installation>/garage/project.md`, then `AGENTS.md` or `CLAUDE.md` in the Project.
+3. `<installation>/garage/project.md` (including its `## UI files`), then
+   `AGENTS.md` or `CLAUDE.md` in the Project.
 4. The code the issue would touch, in the Project, enough to judge fit, scope and risk.
 
 ## Decide
@@ -46,14 +47,17 @@ Rate every decision, as a best guess when it isn't ACCEPT:
   concurrency, anything hard to undo).
 - **SURFACES**: `security` if it touches auth, permissions, secrets, payments,
   or user input reaching queries, shells or HTML (see the hot spots in
-  `garage/project.md`); otherwise `none`.
+  `garage/project.md`); `ui` if it would change something a user sees on a page
+  or screen, or touches any file listed under `## UI files` in
+  `garage/project.md`; otherwise `none`. Write both comma-separated when both
+  apply (`ui, security`).
 
 ## intake.md
 
 ```markdown
 DECISION: ACCEPT | NEEDS-INFO | REJECT
 RISK: low | medium | high
-SURFACES: security | none
+SURFACES: security, ui | none
 RESCOPED: yes | no
 
 ## Summary

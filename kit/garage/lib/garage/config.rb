@@ -39,6 +39,16 @@ module Garage
           "when" => "always",
           "enabled" => false,
           "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
+        },
+        "ux" => {
+          "when" => "ui",
+          "enabled" => false,
+          "models" => { "low" => "sonnet", "medium" => "sonnet", "high" => "sonnet" }
+        },
+        "ui" => {
+          "when" => "ui",
+          "enabled" => false,
+          "models" => { "low" => "haiku", "medium" => "sonnet", "high" => "sonnet" }
         }
       },
       "protected_paths" => ["garage/checks.sh", "garage/config.json"],
