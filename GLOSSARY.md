@@ -70,6 +70,14 @@ _Avoid_: Draft idea, raw idea
 
 ### Pipeline
 
+**Epic**:
+A parent Issue labeled `garage:epic`, shaped in an Idea session, that holds the plan for work bigger than one PR and never runs as a Job.
+_Avoid_: Project, initiative, parent task
+
+**Slice**:
+One buildable Issue of an Epic, attached to it as a sub-issue and ordered by blocked-by; it runs as a Job.
+_Avoid_: Task, story, sub-task
+
 **Queue**:
 The set of open Issues in a Project labeled `garage`; the only work the pipeline picks up.
 _Avoid_: Backlog, inbox
